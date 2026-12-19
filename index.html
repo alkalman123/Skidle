@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skidle</title>
+<meta name="claude:search" content="Skidle is a daily ski resort guessing game. Each day shows five ski run maps from resorts in the US and Canada, with runs colored green, blue and black, and you pick the right resort from four choices. Hints reveal the state, the run stats or the lifts, and you can share your score, track streaks and keep playing in practice mode. Like Wordle or Worldle, for skiers.">
+<meta name="description" content="Guess the ski resort from its run map. 5 US and Canada resorts a day, 4 choices each. Share your score and keep your streak.">
+<meta name="theme-color" content="#1b6ae0">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Skidle: the daily ski map game">
+<meta property="og:description" content="Guess the ski resort from its run map. 5 resorts a day. How many can you get?">
+<meta property="og:image" content="https://alkalman123.github.io/skidle/og.png">
+<meta property="og:url" content="https://alkalman123.github.io/skidle/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sky:light-dark(#1b6ae0,#0a1630);--ground:light-dark(#f3f7fc,#0d182b);--card:light-dark(#ffffff,#15233a);--ink:light-dark(#0c1626,#eef3fa);--muted:light-dark(#566579,#a7b6ca);--line:light-dark(#d9e2ee,#2a3b57);--map:light-dark(#ffffff,#e8eef6);--acc:#d9480f;--ok:#15803d;--bad:#d42a2a;--hint:light-dark(#b45309,#f59e0b);--amber:#d08700;--green:#17924a;--blue:#1f5fd1;--black:#0d0f12;--lift:#d7263d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,system-ui,sans-serif;line-height:1.05}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--sky);color:#fff;position:relative;overflow:hidden}
+.top .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:12px;position:relative;z-index:1}
+.mark{display:flex;align-items:center;gap:8px;margin:0;font-size:40px;font-weight:800;letter-spacing:0}
+.mark svg{width:34px;height:34px;flex:none}
+.tools{display:flex;align-items:center;gap:6px}
+.ib{width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.14);display:grid;place-items:center;color:#fff}
+.ib:hover{background:rgba(255,255,255,.24)}
+.ib svg{width:22px;height:22px}
+.sub{margin:2px 0 0;font-size:15px;font-weight:600;color:#dbe8ff;position:relative;z-index:1}
+.range{display:block;width:100%;height:64px;margin-top:-6px}
+.range .far{fill:light-dark(#7fb0f2,#1b2f52)}.range .near{fill:var(--ground)}.range .cap{fill:light-dark(#ffffff,#24395e)}
+.range .cable{stroke:light-dark(#0c2a5c,#8ea6c8);stroke-width:1.2;fill:none}.range .chair{fill:light-dark(#0c2a5c,#8ea6c8)}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="bar">
+      <h1 class="mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 34 16 12l6 9 4-6 11 19z" fill="#fff"/><path d="M16 12l-4.2 7.2 2.6-1.4 1.6 2 1.8-2.2 2.3 2.4L16 12z" fill="#1b6ae0"/><path d="M26 15l-2.4 3.6 1.4-.6 1 1.2 1-1.2 1.3.6z" fill="#1b6ae0"/></svg>Skidle</h1>
+      <div class="tools">
+        <button class="ib" id="bStats" aria-label="Your stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-6"/></svg></button>
+        <button class="ib" id="bHelp" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9.2 9a2.9 2.9 0 1 1 4.3 2.5c-.9.5-1.5 1.2-1.5 2.2v.6"/><circle cx="12" cy="18" r=".6" fill="currentColor"/></svg></button>
+      </div>
+    </div>
+    <p class="sub" id="sub">Loading today's maps</p>
+  </div>
+  <svg class="range" viewBox="0 0 400 64" preserveAspectRatio="none" aria-hidden="true">
+    <path class="far" d="M0 64V40l38-22 30 16 42-30 36 26 28-14 40 26 34-30 40 24 30-16 34 22 28-10v42z"/>
+    <path class="cable" d="M250 6 392 40"/>
+    <g class="chair"><rect x="281" y="15" width="7" height="5" rx="1"/><rect x="318" y="24" width="7" height="5" rx="1"/><rect x="355" y="33" width="7" height="5" rx="1"/></g>
+    <path class="near" d="M0 64V52l46-14 34 10 52-24 44 22 38-12 52 18 40-20 42 16 52-8v44z"/>
+    <path class="cap" d="M132 24l-14 6.5 8 2 6-3 5 3 7-2.5zM302 38l-16 8 7 1.5 9-3 6 2.6 6-2z"/>
+  </svg>
+</header>
+
+<style>
+main{padding-bottom:40px}
+.intro{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin:2px 0 12px;display:grid;gap:10px}
+.intro p{margin:0;font-size:16px}
+.introb{display:flex;gap:8px}
+.introb button{min-height:44px;font-size:16px}
+.pips{display:flex;gap:6px;margin:4px 0 12px}
+.pip{flex:1;height:30px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);display:grid;place-items:center;font:700 15px "Barlow Condensed",sans-serif;color:var(--muted)}
+.pip.cur{border-color:var(--acc);color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 25%,transparent)}
+.pip.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.pip.hint{background:var(--amber);border-color:var(--amber);color:#fff}
+.pip.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.mapcard{background:var(--map);border-radius:16px;box-shadow:0 1px 2px rgba(10,22,48,.08),0 8px 24px rgba(10,22,48,.1);position:relative;overflow:hidden;color:#0c1626}
+.maparea{position:relative;aspect-ratio:1/1;width:100%}
+.maparea svg.map{position:absolute;inset:0;width:100%;height:100%}
+.runs{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.lifts{fill:none;stroke:var(--lift);stroke-linecap:round}
+.wipe{animation:wipe .75s ease-out both}
+@keyframes wipe{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+.north{position:absolute;top:10px;right:12px;display:flex;flex-direction:column;align-items:center;font:700 13px "Barlow Condensed",sans-serif;color:#4b5a6e}
+.north svg{width:14px;height:16px}
+.roundtag{position:absolute;top:10px;left:12px;font:700 15px "Barlow Condensed",sans-serif;color:#4b5a6e}
+.msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#4b5a6e;font-weight:600}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;padding:8px 14px 12px;font-size:14px;font-weight:600;color:#3a4759;border-top:1px solid #e3e9f1}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend svg{width:14px;height:14px}
+.hintlist{display:grid;gap:6px;padding:0 14px 12px}
+.hintlist:empty{display:none}
+.hl{display:flex;gap:8px;align-items:center;background:#fff4e5;color:#7c3d06;border-radius:10px;padding:7px 10px;font-weight:600;font-size:15px}
+.hl b{font-weight:700;color:#5a2a03}
+.hl svg{width:16px;height:16px;flex:none}
+</style>
+<main class="wrap" id="app">
+  <div class="intro" id="intro" hidden>
+    <p><b>Guess the resort from its run map.</b> 5 maps a day, 4 choices each. Hints cost 25 points.</p>
+    <div class="introb"><button class="ghost" id="bRules" type="button">How to play</button><button class="cta" id="bGotIt" type="button">Got it</button></div>
+  </div>
+  <div class="pips" id="pips" aria-label="Progress"></div>
+  <section class="mapcard" aria-label="Run map">
+    <div class="maparea" id="maparea">
+      <div class="msg" id="mapmsg">Waxing the skis...</div>
+    </div>
+    <div class="hintlist" id="hintlist"></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+<style>
+.hints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 0}
+.hb{min-height:48px;border-radius:12px;border:1.5px dashed color-mix(in srgb,var(--hint) 60%,var(--line));background:var(--card);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:15px;color:var(--hint);padding:4px 6px}
+.hb small{font-weight:600;opacity:.85}
+.hb svg{width:18px;height:18px;flex:none}
+.hb:disabled{cursor:default;opacity:.55;border-style:solid}
+.hb.used{opacity:1;background:#fff4e5;color:#7c3d06;border-color:#f3c27a}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.opt{min-height:62px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:8px 12px;font-weight:700;font-size:17px;line-height:1.2;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:8px;transition:transform .12s,background .2s,border-color .2s}
+.opt:hover:not(:disabled){border-color:var(--blue);transform:translateY(-1px)}
+.opt:disabled{cursor:default}
+@media (hover:none){.opt .k{display:none}}
+.opt .k{font:700 13px "Barlow Condensed",sans-serif;color:var(--muted);border:1.5px solid var(--line);border-radius:6px;padding:0 5px;flex:none}
+.opt.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.wrong{background:var(--bad);border-color:var(--bad);color:#fff}
+.opt.dim{opacity:.5}
+.opt svg{width:20px;height:20px;flex:none}
+.reveal{margin-top:12px;background:var(--card);border-radius:16px;border:1.5px solid var(--line);padding:14px 16px;display:grid;gap:10px}
+.reveal .rh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.reveal h2{margin:0;font-size:30px;font-weight:800}
+.reveal .pts{font:800 26px "Barlow Condensed",sans-serif;color:var(--ok);flex:none}
+.reveal .pts.zero{color:var(--bad)}
+.reveal p{margin:0;color:var(--muted);font-weight:600}
+.verdict{font-weight:700;font-size:15px}
+.cta{min-height:52px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 18px;width:100%}
+.cta:hover{filter:brightness(1.06)}
+.cta svg{width:20px;height:20px}
+.ghost{min-height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;width:100%}
+.ghost svg{width:19px;height:19px}
+.prow{display:flex;gap:10px;margin-top:12px}
+</style>
+  <div class="hints" id="hints"></div>
+  <div class="opts" id="opts"></div>
+  <div class="reveal" id="reveal" hidden></div>
+  <div class="prow" id="pracbar" hidden><button class="ghost" id="bBack" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>Back to today's results</button></div>
+
+<style>
+.ticket{margin-top:4px;background:var(--card);border-radius:18px;overflow:hidden;box-shadow:0 8px 24px rgba(10,22,48,.12)}
+.tband{background:var(--acc);color:#fff;padding:14px 18px 12px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;position:relative}
+.tband h2{margin:0;font-size:30px;font-weight:800}
+.tband span{font-weight:700;font-size:15px;text-align:right}
+.perf{position:relative;height:18px;margin:-4px 0}
+.perf::before{content:"";position:absolute;left:-4px;right:-4px;top:8px;border-top:2px dashed var(--line)}
+.perf i{position:absolute;top:0;width:18px;height:18px;border-radius:50%;background:var(--ground)}
+.perf i:first-child{left:-27px}.perf i:last-child{right:-27px}
+.tbody{padding:16px 18px 18px;display:grid;gap:14px}
+.score{display:flex;align-items:baseline;gap:8px}
+.score .num{font-size:64px;font-weight:800}
+.score small{font:700 22px "Barlow Condensed",sans-serif;color:var(--muted)}
+.score .tag{margin-left:auto;font-weight:700;color:var(--muted);text-align:right;font-size:15px}
+.sq{display:flex;gap:6px}
+.sq i{width:30px;height:30px;border-radius:7px;display:block}
+.sq i.ok{background:var(--ok)}.sq i.hint{background:var(--amber)}.sq i.bad{background:var(--bad)}
+.rlist{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.rlist li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-weight:600}
+.rlist li:last-child{border-bottom:0}
+.rlist .nm{flex:1}
+.rlist .nm small{display:block;color:var(--muted);font-weight:500;font-size:14px}
+.rlist .p{font:800 20px "Barlow Condensed",sans-serif}
+.dot{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}
+.dot svg{width:15px;height:15px}
+.dot.ok{background:var(--ok)}.dot.hint{background:var(--amber)}.dot.bad{background:var(--bad)}
+.next{display:flex;justify-content:space-between;align-items:center;gap:10px;background:color-mix(in srgb,var(--blue) 9%,var(--card));border-radius:12px;padding:10px 14px;font-weight:600}
+.next .num{font-size:26px;font-weight:800}
+.copied{font-weight:700;color:var(--ok);text-align:center;margin:-6px 0 0}.copied:empty{display:none}
+.manual{width:100%;min-height:110px;border-radius:12px;border:1.5px solid var(--line);background:var(--ground);color:var(--ink);font:15px/1.4 ui-monospace,monospace;padding:10px}
+</style>
+  <section id="results" hidden aria-label="Today's results"></section>
+</main>
+
+<style>
+footer{padding:8px 0 28px;color:var(--muted);font-size:13px;text-align:center}
+footer a{color:inherit}
+dialog{border:0;border-radius:20px;padding:0;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 32px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(6,14,30,.55)}
+.dh{display:flex;justify-content:space-between;align-items:center;padding:16px 18px 6px}
+.dh h2{margin:0;font-size:30px;font-weight:800}
+.x{width:44px;height:44px;border:0;border-radius:12px;background:var(--ground);display:grid;place-items:center}
+.x svg{width:20px;height:20px}
+.db{padding:4px 18px 20px;display:grid;gap:12px}
+.db p{margin:0}
+.rules{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+.rules li{display:flex;gap:10px;align-items:flex-start}
+.rules li svg{width:22px;height:22px;flex:none;margin-top:1px}
+.sym{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;font-weight:600}
+@media(max-width:440px){.sym{grid-template-columns:minmax(0,1fr)}}
+.sym span{display:flex;align-items:center;gap:8px}
+.sym svg{width:16px;height:16px}
+.fine{color:var(--muted);font-size:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;text-align:center}
+.grid4 .num{font-size:34px;font-weight:800;display:block}
+.grid4 small{color:var(--muted);font-weight:600;font-size:13px;line-height:1.2;display:block}
+.dist{display:grid;gap:5px}
+.dist .row{display:grid;grid-template-columns:20px minmax(0,1fr);gap:8px;align-items:center;font:700 15px "Barlow Condensed",sans-serif}
+.dist .bar{background:var(--line);border-radius:6px;height:24px;display:flex;justify-content:flex-end;align-items:center;padding:0 8px;color:#fff;min-width:28px;width:var(--w)}
+.dist .bar.hi{background:var(--blue)}
+.dist .bar.zero{background:transparent;color:var(--muted);justify-content:flex-start;padding:0}
+h3{margin:4px 0 0;font-size:20px;font-weight:700}
+</style>
+<footer class="wrap">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, via <a href="https://openskimap.org" target="_blank" rel="noopener">OpenSkiMap</a> and <a href="https://openskistats.org" target="_blank" rel="noopener">OpenSkiStats</a>.</footer>
+
+<dialog id="dHelp" aria-labelledby="hHelp">
+  <div class="dh"><h2 id="hHelp">How to play</h2><button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="db">
+    <p>Every day Skidle shows <b>5 ski run maps</b> from resorts in the US and Canada. Pick the right resort from 4 choices.</p>
+    <ul class="rules">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Each correct resort is worth <b>100 points</b>, so the best day is 500.</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--hint)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span><b>Hints</b> cost 25 points each: the state or province, the run and vertical stats, or the lifts drawn on the map.</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M12 3l-4 4M12 3l4 4"/></svg><span>Maps are drawn <b>north up</b>, not from the angle of the resort's own trail map.</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span>A new Skidle drops at midnight, your time. Share your score, keep your streak, then warm up in practice mode.</span></li>
+    </ul>
+    <div class="sym" aria-label="Run colors">
+      <span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="var(--green)"/></svg>Green: easiest</span>
+      <span><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" fill="var(--blue)"/></svg>Blue: intermediate</span>
+      <span><svg viewBox="0 0 16 16"><path d="M8 1l7 7-7 7-7-7z" fill="var(--black)" stroke="#fff" stroke-width=".6"/></svg>Black: advanced and expert</span>
+      <span><svg viewBox="0 0 16 16"><path d="M1 8h14" stroke="#9aa5b1" stroke-width="3"/></svg>Gray: unrated</span>
+    </div>
+    <p class="fine">Runs, lifts and vertical come from mapped data, so they can differ a little from a resort's official numbers. Map data © OpenStreetMap contributors (ODbL), via OpenSkiMap and OpenSkiStats.</p>
+    <button class="cta" data-close type="button">Let's ski</button>
+  </div>
+</dialog>
+
+<dialog id="dStats" aria-labelledby="hStats">
+  <div class="dh"><h2 id="hStats">Your stats</h2><button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="db" id="statsBody"></div>
+</dialog>
+
+<dialog id="dShare" aria-labelledby="hShare">
+  <div class="dh"><h2 id="hShare">Copy your score</h2><button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div class="db"><p>Your browser blocked the copy button. Select the text below and copy it.</p><textarea class="manual" id="manual" readonly></textarea></div>
+</dialog>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SHARE_URL = (location.origin + location.pathname).replace(/index\.html$/, '');
+const EPOCH = Date.UTC(2026, 11, 19);
+const ROUNDS = 5, BASE = 100, COST = 25, KEY = 'skidle:v1';
+const COLORS = ['#9aa5b1', '#17924a', '#1f5fd1', '#0d0f12'];
+const HINTS = [
+  ['State', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>'],
+  ['Stats', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-10 4 6 3-4 5 8z"/></svg>'],
+  ['Lifts', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5l20 5M12 7.5V13M7 13h10l-1 5H8z"/></svg>']
+];
+const I_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const I_NO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+const I_NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+
+/* ---------- deterministic randomness (integer math only, same on every device) ---------- */
+function seedOf(str) {
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; }
+  h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return (h ^= h >>> 16) >>> 0;
+}
+function rng(str) {
+  let a = seedOf(str);
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function shuffle(arr, r) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+  return a;
+}
+
+/* ---------- daily schedule: no repeats inside a cycle, an 8 day cooldown across cycles ---------- */
+function tier(list, perDay, salt, cool) {
+  const L = Math.floor(list.length / perDay), perms = [];
+  function perm(c) {
+    while (perms.length <= c) {
+      const k = perms.length;
+      let s = shuffle(list, rng('skidle:' + salt + ':cycle:' + k));
+      if (k > 0) {
+        const prev = perms[k - 1], blocked = new Set(prev.slice((L - cool) * perDay, L * perDay)), first = [], rest = [];
+        for (const x of s) { if (first.length < cool * perDay && !blocked.has(x)) first.push(x); else rest.push(x); }
+        s = first.concat(rest);
+      }
+      perms.push(s);
+    }
+    return perms[c];
+  }
+  return day => { const c = Math.floor(day / L), o = day % L; return perm(c).slice(o * perDay, o * perDay + perDay); };
+}
+let IDX = null, BY = {}, IDS = [], BIDS = [], TA = null, TB = null;
+const COOL = 8, SCHED = [], SEEN = new Set();
+// Days are built in order from day 0, so every device gets the same list. If a day's 5 resorts would ever
+// match an earlier day exactly, its 2 regional picks are swapped for an unused pair outside the cooldown.
+function daySet(day) {
+  while (SCHED.length <= day) {
+    const d = SCHED.length, a = TA(d);
+    let b = TB(d), key = a.concat(b).sort().join('|');
+    if (SEEN.has(key)) {
+      const near = new Set(a);
+      for (let j = Math.max(0, d - COOL); j < d; j++) SCHED[j].forEach(x => near.add(x));
+      for (let j = d + 1; j <= d + COOL; j++) TA(j).concat(TB(j)).forEach(x => near.add(x));
+      const c = shuffle(BIDS.filter(x => !near.has(x)), rng('skidle:repair:' + d));
+      search: for (let i = 0; i < c.length; i++) for (let k = i + 1; k < c.length; k++) {
+        const nk = a.concat([c[i], c[k]]).sort().join('|');
+        if (!SEEN.has(nk)) { b = [c[i], c[k]]; key = nk; break search; }
+      }
+    }
+    SEEN.add(key); SCHED.push(a.concat(b));
+  }
+  return SCHED[day];
+}
+function dailyIds(day) { return shuffle(daySet(day), rng('skidle:order:' + day)); }
+function optionsFor(answer, seed, exclude) {
+  const r = rng(seed), a = BY[answer], ex = new Set(exclude); ex.add(answer);
+  const pick = (cands, n, depth) => {
+    const out = shuffle(cands.filter(id => !ex.has(id)).slice(0, depth), r).slice(0, n);
+    out.forEach(id => ex.add(id)); return out;
+  };
+  let d = pick(a.ss, 1, 4);
+  d = d.concat(pick(a.nb, 3 - d.length, 8));
+  if (d.length < 3) d = d.concat(pick(IDS, 3 - d.length, IDS.length));
+  return shuffle([answer].concat(d), r);
+}
+
+/* ---------- dates ---------- */
+function todayIndex() { const n = new Date(); return Math.max(0, Math.floor((Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) - EPOCH) / 864e5)); }
+function dayDate(day) { return new Date(2026, 11, 19 + day); }
+function fmtDay(day, long) { return dayDate(day).toLocaleDateString(undefined, long ? { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' } : { weekday: 'short', month: 'short', day: 'numeric' }); }
+
+/* ---------- state ---------- */
+let S = null, V = { mode: 'daily', round: 0 }, DAY = 0, TODAY = [];
+function blank() { return { v: 1, days: {}, prac: { n: 0, k: 0, seen: [], cur: null }, help: 0 }; }
+function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function dayState(day) {
+  if (!S.days[day]) S.days[day] = { r: Array.from({ length: ROUNDS }, () => ({ p: null, a: null, h: [0, 0, 0] })), done: 0 };
+  return S.days[day];
+}
+const used = rs => rs.h[0] + rs.h[1] + rs.h[2];
+const ptsOf = rs => rs.p !== null && rs.p === rs.a ? BASE - COST * used(rs) : 0;
+const kindOf = rs => rs.p === rs.a ? (used(rs) ? 'hint' : 'ok') : 'bad';
+
+/* ---------- maps ---------- */
+const cache = {};
+function getMap(id) {
+  if (!cache[id]) cache[id] = fetch('maps/' + BY[id].f + '.json').then(r => { if (!r.ok) throw new Error('map'); return r.json(); }).catch(e => { delete cache[id]; throw e; });
+  return cache[id];
+}
+function decode(s) {
+  let i = 0, x = 0, y = 0, d = '', n = 0;
+  const vals = [];
+  while (i < s.length) {
+    let res = 0, shift = 0, b;
+    do { b = s.charCodeAt(i++) - 63; res |= (b & 31) << shift; shift += 5; } while (b >= 32);
+    vals.push(res & 1 ? ~(res >> 1) : res >> 1);
+  }
+  for (let j = 0; j + 1 < vals.length; j += 2) { x += vals[j]; y += vals[j + 1]; d += (n++ ? 'L' : 'M') + x + ' ' + y; }
+  return d;
+}
+let svgEl = null, ro = null, mapToken = 0;
+function sizeStrokes() {
+  if (!svgEl) return;
+  const vb = svgEl.viewBox.baseVal, w = svgEl.clientWidth || 1, h = svgEl.clientHeight || 1;
+  const k = Math.max(vb.width / w, vb.height / h), n = +svgEl.dataset.n, big = w > 480 ? 0.3 : 0;
+  const px = (n > 450 ? 1.25 : n > 250 ? 1.5 : n > 120 ? 1.8 : 2.1) + big;
+  svgEl.querySelector('.runs').setAttribute('stroke-width', (px * k).toFixed(2));
+  const L = svgEl.querySelector('.lifts');
+  L.setAttribute('stroke-width', (1.6 * k).toFixed(2)); L.setAttribute('stroke-dasharray', (5 * k).toFixed(2) + ' ' + (3.5 * k).toFixed(2));
+}
+async function drawMap(id, label, showLifts) {
+  const token = ++mapToken, area = $('#maparea');
+  if (svgEl && svgEl.dataset.id === id) { svgEl.querySelector('.lifts').toggleAttribute('hidden', !showLifts); legend(id, showLifts); return; }
+  area.innerHTML = '<div class="msg" id="mapmsg">Waxing the skis...</div>';
+  svgEl = null;
+  let m;
+  try { m = await getMap(id); } catch (e) {
+    if (token !== mapToken) return;
+    area.innerHTML = '<div class="msg"><div>This map did not load.<br><button class="ghost" style="margin-top:12px" id="retry" type="button">Try again</button></div></div>';
+    $('#retry').onclick = () => drawMap(id, label, showLifts); return;
+  }
+  if (token !== mapToken) return;
+  const p = 40, runs = m.r.map(([c, e]) => '<path stroke="' + COLORS[c] + '" d="' + decode(e) + '"/>').join('');
+  const lifts = m.l.map(e => '<path d="' + decode(e) + '"/>').join('');
+  area.innerHTML = '<svg class="map" data-id="' + esc(id) + '" data-n="' + m.r.length + '" viewBox="' + (-p) + ' ' + (-p) + ' ' + (m.w + 2 * p) + ' ' + (m.h + 2 * p) + '" role="img" aria-label="' + esc(label) + '"><defs><clipPath id="clipmap"><rect x="' + (-p) + '" y="' + (-p) + '" width="' + (m.w + 2 * p) + '" height="' + (m.h + 2 * p) + '"/></clipPath></defs><g class="runs wipe">' + runs + '</g><g class="lifts" clip-path="url(#clipmap)"' + (showLifts ? '' : ' hidden') + '>' + lifts + '</g></svg>'
+    + '<div class="roundtag">' + esc(label) + '</div><div class="north" aria-hidden="true"><svg viewBox="0 0 14 16"><path d="M7 0l6 15-6-4-6 4z" fill="#4b5a6e"/></svg>N</div>';
+  svgEl = area.querySelector('svg');
+  sizeStrokes();
+  legend(id, showLifts, m);
+}
+const legendCache = {};
+function legend(id, lifts, m) {
+  if (m) legendCache[id] = m.r.some(r => r[0] === 0);
+  const grey = legendCache[id];
+  $('#legend').innerHTML = '<span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="' + COLORS[1] + '"/></svg>Green</span><span><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" fill="' + COLORS[2] + '"/></svg>Blue</span><span><svg viewBox="0 0 16 16"><path d="M8 1l7 7-7 7-7-7z" fill="' + COLORS[3] + '"/></svg>Black</span>'
+    + (grey ? '<span><svg viewBox="0 0 16 16"><path d="M1 8h14" stroke="' + COLORS[0] + '" stroke-width="3"/></svg>Unrated</span>' : '')
+    + (lifts ? '<span><svg viewBox="0 0 16 16"><path d="M1 8h14" stroke="#d7263d" stroke-width="2" stroke-dasharray="4 2.5"/></svg>Lift</span>' : '');
+}
+
+/* ---------- current round context ---------- */
+function ctx() {
+  if (V.mode === 'practice') {
+    const c = S.prac.cur;
+    return { id: c.id, opts: c.opts, rs: c, label: 'Practice', practice: true };
+  }
+  const id = TODAY[V.round], st = dayState(DAY);
+  return { id, opts: optionsFor(id, 'skidle:opts:' + DAY + ':' + V.round, TODAY.filter(x => x !== id)), rs: st.r[V.round], label: 'Resort ' + (V.round + 1) + ' of ' + ROUNDS };
+}
+function fmt(n) { return n.toLocaleString('en-US'); }
+function regionText(r) { return r.region + ', ' + r.country; }
+
+/* ---------- render ---------- */
+function setSub() {
+  const sub = $('#sub');
+  if (V.mode === 'practice') sub.textContent = 'Practice · ' + S.prac.k + ' of ' + S.prac.n + ' correct';
+  else sub.textContent = 'No. ' + (DAY + 1) + ' · ' + fmtDay(DAY);
+}
+function pips() {
+  const el = $('#pips');
+  if (V.mode === 'practice') { el.hidden = true; return; }
+  el.hidden = false;
+  const st = dayState(DAY);
+  el.innerHTML = st.r.map((rs, i) => {
+    const cls = rs.p !== null ? kindOf(rs) : (i === V.round && V.mode === 'daily' ? 'cur' : '');
+    const lab = rs.p !== null ? (rs.p === rs.a ? 'correct' : 'missed') : (i === V.round ? 'current' : 'not played');
+    return '<div class="pip ' + cls + '" aria-label="Resort ' + (i + 1) + ': ' + lab + '">' + (rs.p !== null ? (rs.p === rs.a ? I_OK : I_NO) : (i + 1)) + '</div>';
+  }).join('');
+  el.querySelectorAll('svg').forEach(s => { s.style.width = '18px'; s.style.height = '18px'; });
+}
+function renderRound() {
+  $('#results').hidden = true;
+  ['#pips', '.mapcard', '#hints', '#opts'].forEach(s => $(s).hidden = false);
+  $('#pracbar').hidden = V.mode !== 'practice';
+  setSub(); pips();
+  const c = ctx(), r = BY[c.id], done = c.rs.p !== null;
+  drawMap(c.id, c.label, done || !!c.rs.h[2]);
+  $('#hints').hidden = done;
+  // hint chips
+  $('#hints').innerHTML = HINTS.map(([name, icon], i) => {
+    const on = c.rs.h[i];
+    return '<button class="hb' + (on ? ' used' : '') + '" type="button" data-h="' + i + '"' + (on || done ? ' disabled' : '') + ' aria-label="' + name + ' hint' + (on ? ', used' : ', costs 25 points') + '">' + icon + name + (on ? '' : ' <small>−25</small>') + '</button>';
+  }).join('');
+  // revealed hints
+  const hl = [];
+  if (c.rs.h[0] || done) hl.push('<div class="hl">' + HINTS[0][1] + '<span><b>' + esc(regionText(r)) + '</b></span></div>');
+  if (c.rs.h[1] || done) hl.push('<div class="hl">' + HINTS[1][1] + '<span><b>' + fmt(r.runs) + '</b> mapped runs · <b>' + fmt(r.vert) + ' ft</b> of vertical</span></div>');
+  if (c.rs.h[2] || done) hl.push('<div class="hl">' + HINTS[2][1] + '<span><b>' + fmt(r.lifts) + '</b> mapped lift' + (r.lifts === 1 ? '' : 's') + ', shown as red dashes</span></div>');
+  $('#hintlist').innerHTML = hl.join('');
+  // options
+  $('#opts').innerHTML = c.opts.map((id, i) => {
+    let cls = '', icon = '<span class="k" aria-hidden="true">' + (i + 1) + '</span>';
+    if (done) {
+      if (id === c.id) { cls = ' right'; icon = I_OK; }
+      else if (id === c.rs.p) { cls = ' wrong'; icon = I_NO; }
+      else cls = ' dim';
+    }
+    return '<button class="opt' + cls + '" type="button" data-o="' + esc(id) + '"' + (done ? ' disabled' : '') + '><span>' + esc(BY[id].name) + '</span>' + icon + '</button>';
+  }).join('');
+  // reveal
+  const rv = $('#reveal');
+  if (!done) { rv.hidden = true; rv.innerHTML = ''; return; }
+  const ok = c.rs.p === c.id, p = ptsOf(c.rs), last = V.mode === 'daily' && V.round === ROUNDS - 1;
+  const verdict = ok ? (used(c.rs) ? 'Got it, with ' + used(c.rs) + ' hint' + (used(c.rs) > 1 ? 's' : '') + '.' : 'Nailed it. No hints.') : 'Not quite. You picked ' + BY[c.rs.p].name + '.';
+  rv.hidden = false;
+  rv.innerHTML = '<div class="rh"><h2>' + esc(r.name) + '</h2><span class="pts' + (p ? '' : ' zero') + '">+' + p + '</span></div>'
+    + '<p class="verdict" style="color:' + (ok ? 'var(--ok)' : 'var(--bad)') + '">' + esc(verdict) + '</p>'
+    + '<button class="cta" id="bNext" type="button">' + (V.mode === 'practice' ? 'Next map' : last ? 'See today\'s results' : 'Next resort') + I_NEXT + '</button>';
+  $('#bNext').onclick = next;
+}
+function answer(id) {
+  const c = ctx();
+  if (c.rs.p !== null) return;
+  c.rs.p = id; c.rs.a = c.id;
+  if (c.practice) { S.prac.n++; if (id === c.id) S.prac.k++; }
+  else {
+    const st = dayState(DAY);
+    if (st.r.every(x => x.p !== null)) { st.done = 1; st.sc = st.r.reduce((s, x) => s + ptsOf(x), 0); st.n = st.r.filter(x => x.p === x.a).length; }
+  }
+  save(); renderRound();
+  setTimeout(() => { const b = $('#bNext'); if (b) b.focus({ preventScroll: true }); $('#reveal').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 30);
+}
+function useHint(i) {
+  const c = ctx();
+  if (c.rs.p !== null || c.rs.h[i]) return;
+  c.rs.h[i] = 1; save(); renderRound();
+}
+function next() {
+  if (V.mode === 'practice') { newPractice(); renderRound(); window.scrollTo({ top: 0 }); return; }
+  const st = dayState(DAY), i = st.r.findIndex(x => x.p === null);
+  if (i === -1) { V.mode = 'results'; renderResults(); } else { V.round = i; renderRound(); }
+  window.scrollTo({ top: 0 });
+}
+
+/* ---------- practice ---------- */
+function newPractice() {
+  const recent = new Set(S.prac.seen.slice(-40).concat(TODAY));
+  let pool = IDS.filter(id => !recent.has(id));
+  if (!pool.length) pool = IDS.filter(id => !TODAY.includes(id));
+  const seed = 'prac:' + Date.now() + ':' + Math.random();
+  const id = pool[Math.floor(Math.random() * pool.length)];
+  S.prac.cur = { id, opts: optionsFor(id, seed, []), p: null, a: null, h: [0, 0, 0] };
+  S.prac.seen.push(id); if (S.prac.seen.length > 80) S.prac.seen = S.prac.seen.slice(-80);
+  save();
+}
+function startPractice() {
+  V.mode = 'practice';
+  if (!S.prac.cur || S.prac.cur.p !== null || !BY[S.prac.cur.id]) newPractice();
+  renderRound(); window.scrollTo({ top: 0 });
+}
+
+/* ---------- results ---------- */
+let tick = null;
+function shareText(day) {
+  const st = S.days[day];
+  const sq = st.r.map(rs => ({ ok: '🟩', hint: '🟨', bad: '🟥' })[kindOf(rs)]).join('');
+  return 'Skidle No. ' + (day + 1) + ' ⛷️ ' + st.sc + '/500\n' + sq + (SHARE_URL ? '\n' + SHARE_URL : '');
+}
+function renderResults() {
+  ['#pips', '.mapcard', '#hints', '#opts', '#reveal', '#pracbar'].forEach(s => $(s).hidden = true);
+  setSub();
+  const st = dayState(DAY), el = $('#results');
+  el.hidden = false;
+  const msg = st.n === 5 ? (st.sc === 500 ? 'Perfect day. Untouched corduroy.' : 'All five. Smooth turns.') : st.n >= 3 ? 'Solid day on the hill.' : st.n >= 1 ? 'A few yard sales. Tomorrow is a powder day.' : 'Rough conditions. Shake it off.';
+  el.innerHTML = '<div class="ticket"><div class="tband"><h2>Skidle No. ' + (DAY + 1) + '</h2><span>' + esc(fmtDay(DAY, true)) + '</span></div>'
+    + '<div class="tbody"><div class="score"><span class="num">' + st.sc + '</span><small>/ 500</small><span class="tag">' + st.n + ' of 5 correct</span></div>'
+    + '<div class="sq" aria-hidden="true">' + st.r.map(rs => '<i class="' + kindOf(rs) + '"></i>').join('') + '</div>'
+    + '<p style="margin:0;font-weight:700">' + esc(msg) + '</p>'
+    + '<div class="perf" aria-hidden="true"><i></i><i></i></div>'
+    + '<ul class="rlist">' + st.r.map(rs => { const r = BY[rs.a], k = kindOf(rs); return '<li><span class="dot ' + k + '">' + (k === 'bad' ? I_NO : I_OK) + '</span><span class="nm">' + esc(r ? r.name : rs.a) + '<small>' + esc(r ? regionText(r) : '') + (used(rs) ? ' · ' + used(rs) + ' hint' + (used(rs) > 1 ? 's' : '') : '') + '</small></span><span class="p">+' + ptsOf(rs) + '</span></li>'; }).join('') + '</ul>'
+    + '<button class="cta" id="bShare" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Share your score</button>'
+    + '<p class="copied" id="copied" aria-live="polite"></p>'
+    + '<div class="next"><span>Next Skidle in</span><span class="num" id="cd">--:--:--</span></div>'
+    + '<div class="prow" style="margin:0"><button class="ghost" id="bPrac" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-10 4 6 3-4 5 8z"/></svg>Practice</button><button class="ghost" id="bStats2" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-6"/></svg>Stats</button></div>'
+    + '</div></div>';
+  $('#bShare').onclick = doShare;
+  $('#bPrac').onclick = startPractice;
+  $('#bStats2').onclick = openStats;
+  clearInterval(tick); countdown(); tick = setInterval(countdown, 1000);
+}
+function countdown() {
+  const el = $('#cd'); if (!el) { clearInterval(tick); return; }
+  const n = new Date(), mid = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), ms = mid - n;
+  if (todayIndex() !== DAY) { clearInterval(tick); el.parentElement.innerHTML = '<span>A new Skidle is ready.</span><button class="cta" style="width:auto" id="bNew" type="button">Play</button>'; $('#bNew').onclick = boot2; return; }
+  const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
+  el.textContent = h + ':' + String(m).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+}
+async function doShare() {
+  const text = shareText(DAY), note = $('#copied');
+  try { await navigator.clipboard.writeText(text); note.textContent = 'Copied. Paste it in the group chat.'; }
+  catch (e) { const t = $('#manual'); t.value = text; $('#dShare').showModal(); t.focus(); t.select(); }
+}
+
+/* ---------- stats ---------- */
+function openStats() {
+  const days = Object.keys(S.days).map(Number).filter(d => S.days[d].done).sort((a, b) => a - b);
+  const played = days.length, scores = days.map(d => S.days[d].sc || 0);
+  let best = 0, run = 0, prev = null;
+  for (const d of days) { run = prev !== null && d === prev + 1 ? run + 1 : 1; best = Math.max(best, run); prev = d; }
+  const t = todayIndex(), cur = played && (prev === t || prev === t - 1) ? run : 0;
+  const avg = played ? Math.round(scores.reduce((a, b) => a + b, 0) / played) : 0;
+  const dist = [0, 0, 0, 0, 0, 0]; days.forEach(d => dist[S.days[d].n || 0]++);
+  const max = Math.max(1, ...dist), todayN = S.days[DAY] && S.days[DAY].done ? S.days[DAY].n : -1;
+  $('#statsBody').innerHTML = '<div class="grid4"><div><span class="num">' + played + '</span><small>Played</small></div><div><span class="num">' + avg + '</span><small>Avg score</small></div><div><span class="num">' + cur + '</span><small>Current streak</small></div><div><span class="num">' + best + '</span><small>Best streak</small></div></div>'
+    + '<h3>Resorts guessed per day</h3><div class="dist">' + dist.map((v, i) => '<div class="row"><span>' + i + '</span><span class="bar' + (v ? (i === todayN ? ' hi' : '') : ' zero') + '" style="--w:' + (v ? Math.max(8, Math.round(v / max * 100)) : 0) + '%">' + v + '</span></div>').join('') + '</div>'
+    + '<p class="fine">Best score: <b>' + (played ? Math.max(...scores) : 0) + '</b> · Perfect 500 days: <b>' + scores.filter(s => s === 500).length + '</b> · Practice: <b>' + S.prac.k + ' of ' + S.prac.n + '</b> correct. Stats are saved on this device.</p>';
+  $('#dStats').showModal();
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const o = e.target.closest('[data-o]'); if (o && !o.disabled) return answer(o.dataset.o);
+  const h = e.target.closest('[data-h]'); if (h && !h.disabled) return useHint(+h.dataset.h);
+  const x = e.target.closest('[data-close]'); if (x) x.closest('dialog').close();
+});
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+function seenHelp() { $('#intro').hidden = true; if (!S.help) { S.help = 1; save(); } }
+$('#dHelp').addEventListener('close', seenHelp);
+$('#bGotIt').onclick = seenHelp;
+$('#bRules').onclick = () => $('#dHelp').showModal();
+$('#bHelp').onclick = () => $('#dHelp').showModal();
+$('#bStats').onclick = openStats;
+$('#bBack').onclick = () => { V.mode = 'results'; renderResults(); window.scrollTo({ top: 0 }); };
+document.addEventListener('keydown', e => {
+  if (document.querySelector('dialog[open]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (V.mode === 'results') return;
+  if (/^[1-4]$/.test(e.key)) { const b = document.querySelectorAll('#opts .opt')[+e.key - 1]; if (b && !b.disabled) b.click(); }
+  else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) { const b = $('#bNext'); if (b) b.click(); }
+});
+ro = new ResizeObserver(sizeStrokes); ro.observe($('#maparea'));
+
+/* ---------- boot ---------- */
+function boot2() {
+  DAY = todayIndex(); TODAY = dailyIds(DAY);
+  TODAY.forEach(id => getMap(id).catch(() => {}));
+  const st = dayState(DAY), i = st.r.findIndex(x => x.p === null);
+  if (V.mode === 'practice' && S.prac.cur) { renderRound(); }
+  else if (i === -1) { V.mode = 'results'; renderResults(); }
+  else { V.mode = 'daily'; V.round = i; renderRound(); }
+  save();
+}
+async function start(hot) {
+  S = load() || (hot && hot.S) || blank();
+  if (!S.days || !S.prac) S = blank();
+  if (hot && hot.V && hot.V.mode === 'practice') V.mode = 'practice';
+  window.claude?.hot?.snapshot?.(() => ({ S, V }));
+  try {
+    const res = await fetch('resorts.json');
+    if (!res.ok) throw new Error('index');
+    IDX = await res.json();
+  } catch (e) {
+    $('#sub').textContent = 'Could not load the maps';
+    $('#maparea').innerHTML = '<div class="msg"><div>Skidle could not load today\'s maps.<br><button class="ghost" style="margin-top:12px" type="button" onclick="location.reload()">Reload</button></div></div>';
+    return;
+  }
+  IDX.resorts.forEach(r => { BY[r.id] = r; });
+  IDS = IDX.resorts.map(r => r.id);
+  BIDS = IDX.resorts.filter(r => r.tier === 'B').map(r => r.id);
+  TA = tier(IDX.resorts.filter(r => r.tier === 'A').map(r => r.id), 3, 'A', COOL);
+  TB = tier(BIDS, 2, 'B', COOL);
+  boot2();
+  if (!S.help) $('#intro').hidden = false;
+}
+window.SKIDLE = { dailyIds: d => dailyIds(d), optionsFor: (a, s, e) => optionsFor(a, s, e), todayIndex };
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
