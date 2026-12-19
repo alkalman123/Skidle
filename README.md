@@ -2,7 +2,7 @@
 
 The daily ski map game. Every day you get the run maps of 5 ski resorts in the US and Canada, drawn north up with green, blue and black runs, and you pick each resort from 4 choices. Hints show the state, the run stats or the lifts.
 
-Play: https://alkalman123.github.io/skidle/
+Play: https://alkalman123.github.io/Skidle/
 
 ## How it works
 
