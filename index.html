@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skidle</title>
-<meta name="claude:search" content="Skidle is a daily ski resort guessing game. Each day shows five ski run maps from resorts in the US and Canada, with runs colored green, blue and black, and you pick the right resort from four choices. Hints reveal the state, the run stats or the lifts, and you can share your score, track streaks and keep playing in practice mode. Like Wordle or Worldle, for skiers.">
+<meta name="claude:search" content="Skidle is a daily ski resort guessing game. Each day shows five ski run maps from North America's 50 best-known ski resorts, with runs colored green, blue and black, and you pick the right resort from four choices. Hints reveal the state, the run stats or the lifts, and you can share your score, track streaks and keep playing in practice mode. Like Wordle or Worldle, for skiers.">
 <meta name="description" content="Guess the ski resort from its run map. 5 US and Canada resorts a day, 4 choices each. Share your score and keep your streak.">
 <meta name="theme-color" content="#1b6ae0">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -100,7 +100,7 @@ main{padding-bottom:40px}
 </style>
 <main class="wrap" id="app">
   <div class="intro" id="intro" hidden>
-    <p><b>Guess the resort from its run map.</b> 5 maps a day, 4 choices each. Hints cost 25 points.</p>
+    <p><b>Guess the resort from its run map.</b> 5 a day from North America's top 50, 4 choices each. Hints cost 25 points.</p>
     <div class="introb"><button class="ghost" id="bRules" type="button">How to play</button><button class="cta" id="bGotIt" type="button">Got it</button></div>
   </div>
   <div class="pips" id="pips" aria-label="Progress"></div>
@@ -216,7 +216,7 @@ h3{margin:4px 0 0;font-size:20px;font-weight:700}
 <dialog id="dHelp" aria-labelledby="hHelp">
   <div class="dh"><h2 id="hHelp">How to play</h2><button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="db">
-    <p>Every day Skidle shows <b>5 ski run maps</b> from resorts in the US and Canada. Pick the right resort from 4 choices.</p>
+    <p>Every day Skidle shows <b>5 ski run maps</b> from North America's 50 best-known resorts. Pick the right resort from 4 choices.</p>
     <ul class="rules">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Each correct resort is worth <b>100 points</b>, so the best day is 500.</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--hint)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span><b>Hints</b> cost 25 points each: the state or province, the run and vertical stats, or the lifts drawn on the map.</span></li>
@@ -250,7 +250,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SHARE_URL = (location.origin + location.pathname).replace(/index\.html$/, '');
 const EPOCH = Date.UTC(2026, 11, 19);
-const ROUNDS = 5, BASE = 100, COST = 25, KEY = 'skidle:v1';
+const ROUNDS = 5, BASE = 100, COST = 25, KEY = 'skidle:v2';
 const COLORS = ['#9aa5b1', '#17924a', '#1f5fd1', '#0d0f12'];
 const HINTS = [
   ['State', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>'],
@@ -296,19 +296,20 @@ function tier(list, perDay, salt, cool) {
   }
   return day => { const c = Math.floor(day / L), o = day % L; return perm(c).slice(o * perDay, o * perDay + perDay); };
 }
-let IDX = null, BY = {}, IDS = [], BIDS = [], TA = null, TB = null;
-const COOL = 8, SCHED = [], SEEN = new Set();
+let IDX = null, BY = {}, IDS = [], T = null, COOL = 4;
+const REPAIR = 3, SCHED = [], SEEN = new Set();
+// Each resort shows once per cycle (pool size / 5 days) and never again within COOL days across cycles.
 // Days are built in order from day 0, so every device gets the same list. If a day's 5 resorts would ever
-// match an earlier day exactly, its 2 regional picks are swapped for an unused pair outside the cooldown.
+// match an earlier day exactly, 2 of them are swapped for an unused pair not shown within REPAIR days.
 function daySet(day) {
   while (SCHED.length <= day) {
-    const d = SCHED.length, a = TA(d);
-    let b = TB(d), key = a.concat(b).sort().join('|');
+    const d = SCHED.length, n = T(d), a = n.slice(0, 3);
+    let b = n.slice(3), key = n.slice().sort().join('|');
     if (SEEN.has(key)) {
       const near = new Set(a);
-      for (let j = Math.max(0, d - COOL); j < d; j++) SCHED[j].forEach(x => near.add(x));
-      for (let j = d + 1; j <= d + COOL; j++) TA(j).concat(TB(j)).forEach(x => near.add(x));
-      const c = shuffle(BIDS.filter(x => !near.has(x)), rng('skidle:repair:' + d));
+      for (let j = Math.max(0, d - REPAIR); j < d; j++) SCHED[j].forEach(x => near.add(x));
+      for (let j = d + 1; j <= d + REPAIR; j++) T(j).forEach(x => near.add(x));
+      const c = shuffle(IDS.filter(x => !near.has(x)), rng('skidle:repair:' + d));
       search: for (let i = 0; i < c.length; i++) for (let k = i + 1; k < c.length; k++) {
         const nk = a.concat([c[i], c[k]]).sort().join('|');
         if (!SEEN.has(nk)) { b = [c[i], c[k]]; key = nk; break search; }
@@ -622,9 +623,8 @@ async function start(hot) {
   }
   IDX.resorts.forEach(r => { BY[r.id] = r; });
   IDS = IDX.resorts.map(r => r.id);
-  BIDS = IDX.resorts.filter(r => r.tier === 'B').map(r => r.id);
-  TA = tier(IDX.resorts.filter(r => r.tier === 'A').map(r => r.id), 3, 'A', COOL);
-  TB = tier(BIDS, 2, 'B', COOL);
+  COOL = Math.max(1, Math.floor(IDS.length / 12));
+  T = tier(IDS, ROUNDS, 'top' + IDS.length, COOL);
   boot2();
   if (!S.help) $('#intro').hidden = false;
 }
