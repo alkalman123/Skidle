@@ -100,7 +100,7 @@ main{padding-bottom:40px}
 </style>
 <main class="wrap" id="app">
   <div class="intro" id="intro" hidden>
-    <p><b>Guess the resort from its run map.</b> 5 a day from North America's top 50, 4 choices each. Hints cost 25 points.</p>
+    <p><b>Guess the resort from its run map.</b> 5 a day from North America's top 50, 4 choices each. Stuck? Hints cost 20 points.</p>
     <div class="introb"><button class="ghost" id="bRules" type="button">How to play</button><button class="cta" id="bGotIt" type="button">Got it</button></div>
   </div>
   <div class="pips" id="pips" aria-label="Progress"></div>
@@ -113,7 +113,10 @@ main{padding-bottom:40px}
   </section>
 
 <style>
-.hints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 0}
+.hints{margin:12px 0 0}
+.hlab{margin:0 0 6px;font-weight:700;font-size:14px;color:var(--muted)}
+.hgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:350px){.hgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .hb{min-height:48px;border-radius:12px;border:1.5px dashed color-mix(in srgb,var(--hint) 60%,var(--line));background:var(--card);display:flex;align-items:center;justify-content:center;gap:6px;font-weight:700;font-size:15px;color:var(--hint);padding:4px 6px}
 .hb small{font-weight:600;opacity:.85}
 .hb svg{width:18px;height:18px;flex:none}
@@ -219,7 +222,7 @@ h3{margin:4px 0 0;font-size:20px;font-weight:700}
     <p>Every day Skidle shows <b>5 ski run maps</b> from North America's 50 best-known resorts. Pick the right resort from 4 choices.</p>
     <ul class="rules">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Each correct resort is worth <b>100 points</b>, so the best day is 500.</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--hint)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span><b>Hints</b> cost 25 points each: the state or province, the run and vertical stats, or the lifts drawn on the map.</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--hint)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span><b>Hints</b> cost 20 points each: a written clue about the resort, its state or province, its run and vertical stats, or its lifts drawn on the map.</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M12 3l-4 4M12 3l4 4"/></svg><span>Maps are drawn <b>north up</b>, not from the angle of the resort's own trail map.</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span>A new Skidle drops at midnight, your time. Share your score, keep your streak, then warm up in practice mode.</span></li>
     </ul>
@@ -250,13 +253,15 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const SHARE_URL = (location.origin + location.pathname).replace(/index\.html$/, '');
 const EPOCH = Date.UTC(2026, 11, 19);
-const ROUNDS = 5, BASE = 100, COST = 25, KEY = 'skidle:v2';
+const ROUNDS = 5, BASE = 100, COST = 20, OLD_COST = 25, KEY = 'skidle:v2';
 const COLORS = ['#9aa5b1', '#17924a', '#1f5fd1', '#0d0f12'];
 const HINTS = [
   ['State', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>'],
   ['Stats', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-10 4 6 3-4 5 8z"/></svg>'],
-  ['Lifts', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5l20 5M12 7.5V13M7 13h10l-1 5H8z"/></svg>']
+  ['Lifts', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5l20 5M12 7.5V13M7 13h10l-1 5H8z"/></svg>'],
+  ['Clue', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/></svg>']
 ];
+const HINT_ORDER = [3, 0, 1, 2];
 const I_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 const I_NO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
 const I_NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
@@ -343,11 +348,12 @@ function blank() { return { v: 1, days: {}, prac: { n: 0, k: 0, seen: [], cur: n
 function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 function dayState(day) {
-  if (!S.days[day]) S.days[day] = { r: Array.from({ length: ROUNDS }, () => ({ p: null, a: null, h: [0, 0, 0] })), done: 0 };
+  if (!S.days[day]) S.days[day] = { r: Array.from({ length: ROUNDS }, () => ({ p: null, a: null, h: [0, 0, 0, 0] })), done: 0 };
   return S.days[day];
 }
-const used = rs => rs.h[0] + rs.h[1] + rs.h[2];
-const ptsOf = rs => rs.p !== null && rs.p === rs.a ? BASE - COST * used(rs) : 0;
+const used = rs => rs.h.reduce((n, x) => n + (x ? 1 : 0), 0);
+// points are saved when a round is answered; rounds saved before hints cost 20 used 25
+const ptsOf = rs => rs.s != null ? rs.s : (rs.p !== null && rs.p === rs.a ? BASE - OLD_COST * used(rs) : 0);
 const kindOf = rs => rs.p === rs.a ? (used(rs) ? 'hint' : 'ok') : 'bad';
 
 /* ---------- maps ---------- */
@@ -445,12 +451,13 @@ function renderRound() {
   drawMap(c.id, c.label, done || !!c.rs.h[2]);
   $('#hints').hidden = done;
   // hint chips
-  $('#hints').innerHTML = HINTS.map(([name, icon], i) => {
-    const on = c.rs.h[i];
-    return '<button class="hb' + (on ? ' used' : '') + '" type="button" data-h="' + i + '"' + (on || done ? ' disabled' : '') + ' aria-label="' + name + ' hint' + (on ? ', used' : ', costs 25 points') + '">' + icon + name + (on ? '' : ' <small>−25</small>') + '</button>';
-  }).join('');
+  $('#hints').innerHTML = '<p class="hlab">Stuck? Each hint costs ' + COST + ' points.</p><div class="hgrid">' + HINT_ORDER.map(i => {
+    const [name, icon] = HINTS[i], on = c.rs.h[i];
+    return '<button class="hb' + (on ? ' used' : '') + '" type="button" data-h="' + i + '"' + (on || done ? ' disabled' : '') + ' aria-label="' + name + ' hint' + (on ? ', used' : ', costs ' + COST + ' points') + '">' + icon + name + '</button>';
+  }).join('') + '</div>';
   // revealed hints
   const hl = [];
+  if (c.rs.h[3] || done) hl.push('<div class="hl">' + HINTS[3][1] + '<span>' + esc(r.clue || '') + '</span></div>');
   if (c.rs.h[0] || done) hl.push('<div class="hl">' + HINTS[0][1] + '<span><b>' + esc(regionText(r)) + '</b></span></div>');
   if (c.rs.h[1] || done) hl.push('<div class="hl">' + HINTS[1][1] + '<span><b>' + fmt(r.runs) + '</b> mapped runs · <b>' + fmt(r.vert) + ' ft</b> of vertical</span></div>');
   if (c.rs.h[2] || done) hl.push('<div class="hl">' + HINTS[2][1] + '<span><b>' + fmt(r.lifts) + '</b> mapped lift' + (r.lifts === 1 ? '' : 's') + ', shown as red dashes</span></div>');
@@ -479,7 +486,7 @@ function renderRound() {
 function answer(id) {
   const c = ctx();
   if (c.rs.p !== null) return;
-  c.rs.p = id; c.rs.a = c.id;
+  c.rs.p = id; c.rs.a = c.id; c.rs.s = id === c.id ? Math.max(0, BASE - COST * used(c.rs)) : 0;
   if (c.practice) { S.prac.n++; if (id === c.id) S.prac.k++; }
   else {
     const st = dayState(DAY);
@@ -507,7 +514,7 @@ function newPractice() {
   if (!pool.length) pool = IDS.filter(id => !TODAY.includes(id));
   const seed = 'prac:' + Date.now() + ':' + Math.random();
   const id = pool[Math.floor(Math.random() * pool.length)];
-  S.prac.cur = { id, opts: optionsFor(id, seed, []), p: null, a: null, h: [0, 0, 0] };
+  S.prac.cur = { id, opts: optionsFor(id, seed, []), p: null, a: null, h: [0, 0, 0, 0] };
   S.prac.seen.push(id); if (S.prac.seen.length > 80) S.prac.seen = S.prac.seen.slice(-80);
   save();
 }
