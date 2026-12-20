@@ -254,6 +254,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>'
 const SHARE_URL = (location.origin + location.pathname).replace(/index\.html$/, '');
 const EPOCH = Date.UTC(2026, 11, 19);
 const ROUNDS = 5, BASE = 100, COST = 20, OLD_COST = 25, KEY = 'skidle:v2';
+// bump DATA_V whenever resorts.json or the maps change, so browsers never mix new code with cached old data
+const DATA_V = '3';
 const COLORS = ['#9aa5b1', '#17924a', '#1f5fd1', '#0d0f12'];
 const HINTS = [
   ['State', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>'],
@@ -359,7 +361,7 @@ const kindOf = rs => rs.p === rs.a ? (used(rs) ? 'hint' : 'ok') : 'bad';
 /* ---------- maps ---------- */
 const cache = {};
 function getMap(id) {
-  if (!cache[id]) cache[id] = fetch('maps/' + BY[id].f + '.json').then(r => { if (!r.ok) throw new Error('map'); return r.json(); }).catch(e => { delete cache[id]; throw e; });
+  if (!cache[id]) cache[id] = fetch('maps/' + BY[id].f + '.json?v=' + DATA_V).then(r => { if (!r.ok) throw new Error('map'); return r.json(); }).catch(e => { delete cache[id]; throw e; });
   return cache[id];
 }
 function decode(s) {
@@ -457,7 +459,7 @@ function renderRound() {
   }).join('') + '</div>';
   // revealed hints
   const hl = [];
-  if (c.rs.h[3] || done) hl.push('<div class="hl">' + HINTS[3][1] + '<span>' + esc(r.clue || '') + '</span></div>');
+  if (c.rs.h[3] || done) hl.push('<div class="hl">' + HINTS[3][1] + '<span>' + esc(r.clue || 'No clue for this resort yet.') + '</span></div>');
   if (c.rs.h[0] || done) hl.push('<div class="hl">' + HINTS[0][1] + '<span><b>' + esc(regionText(r)) + '</b></span></div>');
   if (c.rs.h[1] || done) hl.push('<div class="hl">' + HINTS[1][1] + '<span><b>' + fmt(r.runs) + '</b> mapped runs · <b>' + fmt(r.vert) + ' ft</b> of vertical</span></div>');
   if (c.rs.h[2] || done) hl.push('<div class="hl">' + HINTS[2][1] + '<span><b>' + fmt(r.lifts) + '</b> mapped lift' + (r.lifts === 1 ? '' : 's') + ', shown as red dashes</span></div>');
@@ -620,7 +622,7 @@ async function start(hot) {
   if (hot && hot.V && hot.V.mode === 'practice') V.mode = 'practice';
   window.claude?.hot?.snapshot?.(() => ({ S, V }));
   try {
-    const res = await fetch('resorts.json');
+    const res = await fetch('resorts.json?v=' + DATA_V);
     if (!res.ok) throw new Error('index');
     IDX = await res.json();
   } catch (e) {
