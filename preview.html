@@ -67,16 +67,21 @@ function lngLat(geo, x, y) {
   const [lat0, lon0, minx, miny, sc] = geo, k = Math.cos(lat0 * Math.PI / 180);
   return [lon0 + (x / sc + minx) / (k * 111320), lat0 - (y / sc + miny) / 110574];
 }
+// painted-looking conifers: random sizes and spots, wrapped at the edges so the pattern tiles without seams
 function trees() {
-  const s = 48, c = document.createElement('canvas'); c.width = c.height = s;
+  const S = 96, c = document.createElement('canvas'); c.width = c.height = S;
   const g = c.getContext('2d');
-  g.fillStyle = 'rgba(58,98,86,0.5)'; g.fillRect(0, 0, s, s);
-  const spots = [[7, 12], [20, 7], [34, 11], [43, 24], [13, 28], [27, 23], [8, 43], [22, 40], [37, 38]];
-  for (const [x, y] of spots) {
-    g.fillStyle = '#1d3f37'; g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 4.2, y + 3.5); g.lineTo(x - 4.2, y + 3.5); g.closePath(); g.fill();
-    g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 1.6, y - 2.6); g.lineTo(x - .4, y - 3.2); g.closePath(); g.fill();
+  g.fillStyle = 'rgba(48,84,76,0.5)'; g.fillRect(0, 0, S, S);
+  let seed = 11; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const tri = (x, y, w, h, lit) => { g.beginPath(); g.moveTo(x, y - h); g.lineTo(x + (lit ? 0 : w), y); g.lineTo(x - w, y); g.closePath(); g.fill(); };
+  for (let k = 0; k < 38; k++) {
+    const x = rnd() * S, y = rnd() * S, h = 6 + rnd() * 7, w = h * 0.4;
+    for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) {
+      g.fillStyle = k % 3 ? '#1c3d35' : '#23483f'; tri(x + dx, y + dy, w, h, false);
+      g.fillStyle = 'rgba(214,232,240,.32)'; tri(x + dx, y + dy, w, h, true);
+    }
   }
-  return g.getImageData(0, 0, s, s);
+  return g.getImageData(0, 0, S, S);
 }
 const style = {
   version: 8,
@@ -133,7 +138,7 @@ async function show(id) {
     const b = new maplibregl.LngLatBounds();
     runs.forEach(f => f.geometry.coordinates.forEach(c => b.extend(c)));
     const c = map.cameraForBounds(b, { bearing: r.brg, padding: { top: 110, bottom: 70, left: 24, right: 24 } });
-    cam = { center: c.center, zoom: c.zoom + 0.35, bearing: r.brg, pitch: 58 };
+    cam = { center: c.center, zoom: c.zoom + 0.75, bearing: r.brg, pitch: 64 };
     map.jumpTo(cam);
   };
   ready(() => { go(); $('#msg').hidden = true; });
