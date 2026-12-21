@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/maplibre-gl-5.24.1/maplibre-gl.css">
 <style>
 :root{color-scheme:light dark;--sky:light-dark(#1b6ae0,#0a1630);--ground:light-dark(#f3f7fc,#0d182b);--card:light-dark(#ffffff,#15233a);--ink:light-dark(#0c1626,#eef3fa);--muted:light-dark(#566579,#a7b6ca);--line:light-dark(#d9e2ee,#2a3b57);--map:light-dark(#ffffff,#e8eef6);--acc:#d9480f;--ok:#15803d;--bad:#d42a2a;--hint:light-dark(#b45309,#f59e0b);--amber:#d08700;--green:#17924a;--blue:#1f5fd1;--black:#0d0f12;--lift:#d7263d}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -97,6 +98,33 @@ main{padding-bottom:40px}
 .hl{display:flex;gap:8px;align-items:center;background:#fff4e5;color:#7c3d06;border-radius:10px;padding:7px 10px;font-weight:600;font-size:15px}
 .hl b{font-weight:700;color:#5a2a03}
 .hl svg{width:16px;height:16px;flex:none}
+/* 3D trail map */
+.maparea.is3d{background:#dbe8f8}
+.maparea .gl{position:absolute;inset:0}
+.maparea .haze{position:absolute;left:0;right:0;top:0;height:24%;z-index:1;pointer-events:none;background:linear-gradient(to bottom,#4d86d9 0,rgba(140,180,236,.8) 28%,rgba(214,228,248,.4) 62%,rgba(232,240,251,0) 100%);transition:opacity .25s}
+.maparea.is3d .roundtag{z-index:2;color:#fff;text-shadow:0 1px 3px rgba(5,20,50,.6)}
+.compass{position:absolute;left:10px;bottom:10px;z-index:2;width:44px;height:44px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.94);box-shadow:0 2px 8px rgba(10,22,48,.25);display:grid;place-items:center}
+.compass svg{width:28px;height:28px}
+.glmsg{z-index:3;background:#dbe8f8}
+.fam{position:absolute;right:8px;top:8px;z-index:2;width:min(196px,calc(100% - 16px));background:rgba(255,255,255,.96);border-radius:12px;box-shadow:0 4px 16px rgba(10,22,48,.24);overflow:hidden;color:#0c1626}
+.fam .head{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:34px;margin:0;padding:0 10px;border:0;border-radius:0;background:linear-gradient(#f4f8fd,#e3ecf8);color:#0c1626;font:800 14px/1 "Barlow Condensed",sans-serif;letter-spacing:.07em;text-transform:uppercase}
+.fam .head svg{width:13px;height:13px;transition:transform .2s}
+.fam .head[aria-expanded=false] svg{transform:rotate(-90deg)}
+.fam ol{list-style:none;margin:0;padding:3px 4px 5px}
+.fam li button{display:flex;align-items:center;gap:7px;width:100%;min-height:38px;margin:0;padding:2px 6px;border:0;border-radius:9px;background:none;color:#0c1626;text-align:left;font:600 14px/1.1 Barlow,sans-serif}
+.fam li button:hover,.fam li button[aria-pressed=true]{background:#e7effa}
+.fam .n{flex:none;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#0d2a52;color:#fff;font:700 12px/1 Barlow,sans-serif}
+.fam button[aria-pressed=true] .n{background:#ffb000;color:#0c1626}
+.fam .nm{flex:1 1 auto;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fam .sym{flex:none;display:inline-flex;gap:1px}
+.fam .sym svg{width:11px;height:11px}
+.pin{display:block;width:26px;height:calc(36px + var(--lift,0px));margin:0;padding:0;border:0;background:none;cursor:pointer}
+.pin span{position:absolute;left:1px;top:0;width:24px;height:24px;border-radius:50%;background:#0d2a52;border:2px solid #fff;color:#fff;font:700 13px/20px Barlow,sans-serif;text-align:center;box-shadow:0 2px 7px rgba(5,15,35,.45)}
+.pin i{position:absolute;left:11px;top:23px;width:4px;height:calc(12px + var(--lift,0px));border-radius:0 0 2px 2px;background:#0d2a52;box-shadow:0 0 0 1.5px #fff}
+.pin.on span,.pin.on i{background:#ffb000;color:#0c1626}
+.pin:focus-visible span{outline:3px solid #ffb000;outline-offset:2px}
+.pin2{position:absolute;z-index:1;transform:translate(-50%,-100%)}
+.maparea .maplibregl-ctrl-attrib{font-size:11px}
 </style>
 <main class="wrap" id="app">
   <div class="intro" id="intro" hidden>
@@ -223,7 +251,8 @@ h3{margin:4px 0 0;font-size:20px;font-weight:700}
     <ul class="rules">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Each correct resort is worth <b>100 points</b>, so the best day is 500.</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--hint)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span><b>Hints</b> cost 20 points each: a written clue about the resort, its state or province, its run and vertical stats, or its lifts drawn on the map.</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M12 3l-4 4M12 3l4 4"/></svg><span>Maps are drawn <b>north up</b>, not from the angle of the resort's own trail map.</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M12 3l-4 4M12 3l4 4"/></svg><span id="ruleView">Maps are drawn <b>north up</b>, not from the angle of the resort's own trail map.</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="#0d2a52" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V22"/></svg><span>After you answer, the map marks <b>three famous runs</b> at that resort. Tap one to find it.</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span>A new Skidle drops at midnight, your time. Share your score, keep your streak, then warm up in practice mode.</span></li>
     </ul>
     <div class="sym" aria-label="Run colors">
@@ -247,6 +276,7 @@ h3{margin:4px 0 0;font-size:20px;font-weight:700}
   <div class="db"><p>Your browser blocked the copy button. Select the text below and copy it.</p><textarea class="manual" id="manual" readonly></textarea></div>
 </dialog>
 
+<script src="vendor/maplibre-gl-5.24.1/maplibre-gl.js"></script>
 <script>
 {
 const $ = s => document.querySelector(s);
@@ -255,7 +285,7 @@ const SHARE_URL = (location.origin + location.pathname).replace(/index\.html$/, 
 const EPOCH = Date.UTC(2026, 11, 19);
 const ROUNDS = 5, BASE = 100, COST = 20, OLD_COST = 25, KEY = 'skidle:v2';
 // bump DATA_V whenever resorts.json or the maps change, so browsers never mix new code with cached old data
-const DATA_V = '3';
+const DATA_V = '6';
 const COLORS = ['#9aa5b1', '#17924a', '#1f5fd1', '#0d0f12'];
 const HINTS = [
   ['State', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>'],
@@ -385,16 +415,17 @@ function sizeStrokes() {
   const L = svgEl.querySelector('.lifts');
   L.setAttribute('stroke-width', (1.6 * k).toFixed(2)); L.setAttribute('stroke-dasharray', (5 * k).toFixed(2) + ' ' + (3.5 * k).toFixed(2));
 }
-async function drawMap(id, label, showLifts) {
+async function drawMap(id, label, showLifts, done) {
+  if (makeGL()) return draw3d(id, label, showLifts, done);
   const token = ++mapToken, area = $('#maparea');
-  if (svgEl && svgEl.dataset.id === id) { svgEl.querySelector('.lifts').toggleAttribute('hidden', !showLifts); legend(id, showLifts); return; }
+  if (svgEl && svgEl.dataset.id === id) { svgEl.querySelector('.lifts').toggleAttribute('hidden', !showLifts); legend(id, showLifts); famous2d(id, done); return; }
   area.innerHTML = '<div class="msg" id="mapmsg">Waxing the skis...</div>';
   svgEl = null;
   let m;
   try { m = await getMap(id); } catch (e) {
     if (token !== mapToken) return;
     area.innerHTML = '<div class="msg"><div>This map did not load.<br><button class="ghost" style="margin-top:12px" id="retry" type="button">Try again</button></div></div>';
-    $('#retry').onclick = () => drawMap(id, label, showLifts); return;
+    $('#retry').onclick = () => drawMap(id, label, showLifts, done); return;
   }
   if (token !== mapToken) return;
   const p = 40, runs = m.r.map(([c, e]) => '<path stroke="' + COLORS[c] + '" d="' + decode(e) + '"/>').join('');
@@ -404,6 +435,7 @@ async function drawMap(id, label, showLifts) {
   svgEl = area.querySelector('svg');
   sizeStrokes();
   legend(id, showLifts, m);
+  famous2d(id, done);
 }
 const legendCache = {};
 function legend(id, lifts, m) {
@@ -412,6 +444,299 @@ function legend(id, lifts, m) {
   $('#legend').innerHTML = '<span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="' + COLORS[1] + '"/></svg>Green</span><span><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" fill="' + COLORS[2] + '"/></svg>Blue</span><span><svg viewBox="0 0 16 16"><path d="M8 1l7 7-7 7-7-7z" fill="' + COLORS[3] + '"/></svg>Black</span>'
     + (grey ? '<span><svg viewBox="0 0 16 16"><path d="M1 8h14" stroke="' + COLORS[0] + '" stroke-width="3"/></svg>Unrated</span>' : '')
     + (lifts ? '<span><svg viewBox="0 0 16 16"><path d="M1 8h14" stroke="#d7263d" stroke-width="2" stroke-dasharray="4 2.5"/></svg>Lift</span>' : '');
+}
+
+/* ---------- 3D trail map ----------
+   Real terrain (AWS Terrain Tiles) and forests (OpenFreeMap) under the mapped runs, styled like a painted
+   resort trail map and seen from the valley looking up. Browsers that cannot draw WebGL get the flat map. */
+const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+const PITCH = 64, ZOOM_IN = 0.75, ZOOM_OUT_ROOM = 0.35;
+const DIA = '<svg viewBox="0 0 16 16"><path d="M8 1l7 7-7 7-7-7z" fill="#0d0f12"/></svg>';
+const SYM = { 1: '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#17924a"/></svg>', 2: '<svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" fill="#1f5fd1"/></svg>', 3: DIA, 4: DIA + DIA };
+const SYM_NAME = { 1: 'green circle', 2: 'blue square', 3: 'black diamond', 4: 'double black diamond' };
+const NONE = ['in', ['get', 'i'], ['literal', []]];
+const FAM_CARD = '<section class="fam" id="fam" hidden aria-label="Famous runs"><button class="head" id="famhead" type="button" aria-expanded="true" aria-controls="famlist">Famous runs<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 6l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ol id="famlist"></ol></section>';
+let GL = null;   // the 3D map once made, or false when this browser cannot draw one
+const G = { want: null, ready: false, lifts: false, done: false, cam: null, pins: [], fr: [], sel: -1, treeBrg: null, token: 0 };
+function decodePts(s) {
+  const v = [], out = []; let i = 0, x = 0, y = 0;
+  while (i < s.length) { let r = 0, sh = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); v.push(r & 1 ? ~(r >> 1) : r >> 1); }
+  for (let j = 0; j + 1 < v.length; j += 2) { x += v[j]; y += v[j + 1]; out.push([x, y]); }
+  return out;
+}
+function lngLat(geo, x, y) {
+  const [lat0, lon0, minx, miny, sc] = geo, k = Math.cos(lat0 * Math.PI / 180);
+  return [lon0 + (x / sc + minx) / (k * 111320), lat0 - (y / sc + miny) / 110574];
+}
+// Hand-painted style conifers: each one turned to stand upright for the current view and drawn tall,
+// because the tilted camera squashes the ground. The pattern tiles without seams.
+function trees(brg) {
+  const S = 128, N = 10, cell = S / N, c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'), a = brg * Math.PI / 180, ux = Math.sin(a), uy = -Math.cos(a);
+  g.fillStyle = 'rgba(96,128,168,0.2)'; g.fillRect(0, 0, S, S);   // shaded snow on the forest floor
+  let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const list = [];
+  for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) list.push([(i + .5 + (rnd() - .5) * .85) * cell, (j + .5 + (rnd() - .5) * .85) * cell, .8 + rnd() * .45, rnd()]);
+  list.sort((p, q) => (p[0] * ux + p[1] * uy) < (q[0] * ux + q[1] * uy) ? 1 : -1);   // far trees first
+  const tree = (x, y, s, v) => {
+    const h = 21 * s, w = 3.4 * s;
+    g.save(); g.translate(x, y); g.rotate(a);
+    g.fillStyle = 'rgba(42,72,135,0.28)'; g.beginPath(); g.ellipse(w * 1.1, 1, w * 1.7, w * .6, 0, 0, 6.2832); g.fill();
+    g.fillStyle = v < .5 ? '#14362a' : '#183d2f'; g.beginPath(); g.moveTo(0, -h); g.lineTo(w, 0); g.lineTo(0, 0); g.closePath(); g.fill();
+    g.fillStyle = v < .5 ? '#2c5e44' : '#36694c'; g.beginPath(); g.moveTo(0, -h); g.lineTo(0, 0); g.lineTo(-w, 0); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(236,244,255,.6)'; g.lineWidth = .9; g.beginPath(); g.moveTo(0, -h); g.lineTo(-w * .8, -h * .1); g.stroke();
+    g.restore();
+  };
+  for (const [x, y, sz, v] of list) for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) tree(x + dx, y + dy, sz, v);
+  return g.getImageData(0, 0, S, S);
+}
+function refreshTrees() {
+  if (!GL || !GL.hasImage('trees')) return;
+  const b = GL.getBearing();
+  if (G.treeBrg !== null && Math.abs(((b - G.treeBrg + 540) % 360) - 180) < 8) return;
+  G.treeBrg = b; GL.updateImage('trees', trees(b));
+}
+function glStyle() {
+  return {
+    version: 8,
+    sources: {
+      terrain: { type: 'raster-dem', tiles: [DEM], tileSize: 256, encoding: 'terrarium', maxzoom: 14, attribution: 'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a>' },
+      shade: { type: 'raster-dem', tiles: [DEM], tileSize: 256, encoding: 'terrarium', maxzoom: 14 },
+      omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet', attribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>' },
+      runs: { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, attribution: 'Runs and lifts © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, via OpenSkiMap' },
+      lifts: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } }
+    },
+    terrain: { source: 'terrain', exaggeration: 1.5 },
+    sky: { 'sky-color': '#1d5ec2', 'horizon-color': '#d3e4fa', 'fog-color': '#e4edf9', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.5, 'fog-ground-blend': 0.72, 'atmosphere-blend': 0 },
+    layers: [
+      { id: 'snow', type: 'background', paint: { 'background-color': '#f6f9fd' } },
+      { id: 'woods', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-pattern': 'trees' } },
+      { id: 'rock', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'rock'], paint: { 'fill-color': '#c3ccd8', 'fill-opacity': 0.55 } },
+      { id: 'ice', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'ice'], paint: { 'fill-color': '#fbfdff', 'fill-opacity': 0.85 } },
+      { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#94bbe6' } },
+      { id: 'cut', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#fcfdff', 'line-blur': 1, 'line-width': 6 } },
+      { id: 'shade', type: 'hillshade', source: 'shade', paint: { 'hillshade-shadow-color': '#38599a', 'hillshade-highlight-color': 'rgba(255,255,255,0.5)', 'hillshade-accent-color': '#6e8ec6', 'hillshade-exaggeration': 0.62, 'hillshade-illumination-anchor': 'viewport', 'hillshade-illumination-direction': 315 } },
+      { id: 'hl', type: 'line', source: 'runs', filter: NONE, layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffb000', 'line-opacity': 0.9, 'line-blur': 2, 'line-width': 10 } },
+      { id: 'run', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['match', ['get', 'd'], 1, COLORS[1], 2, COLORS[2], 3, COLORS[3], COLORS[0]], 'line-width': 2 } },
+      { id: 'lift', type: 'line', source: 'lifts', layout: { visibility: 'none', 'line-cap': 'round' }, paint: { 'line-color': '#d7263d', 'line-width': 1.6, 'line-dasharray': [2, 1.4] } }
+    ]
+  };
+}
+function makeGL() {
+  if (GL !== null) return GL;
+  GL = false;
+  if (!window.maplibregl) return GL;
+  const area = $('#maparea');
+  area.classList.add('is3d');
+  area.innerHTML = '<div class="gl" id="gl" role="img" aria-label="3D ski run map"></div><div class="haze" id="haze" aria-hidden="true"></div><div class="roundtag" id="rtag"></div>'
+    + '<button class="compass" id="compass" type="button" aria-label="Compass: reset the view"><svg viewBox="0 0 24 24" aria-hidden="true"><g id="needle"><path d="M12 2.5l3.3 9.5H8.7z" fill="#d42a2a"/><path d="M12 21.5L8.7 12h6.6z" fill="#8a97a8"/></g></svg></button>'
+    + FAM_CARD + '<div class="msg glmsg" id="glmsg">Waxing the skis...</div>';
+  try {
+    GL = new maplibregl.Map({ container: 'gl', style: glStyle(), center: [-106.36, 39.61], zoom: 11, pitch: PITCH, maxPitch: 70, maxZoom: 16.5, attributionControl: { compact: true }, cooperativeGestures: true });
+  } catch (e) {
+    GL = false; area.classList.remove('is3d'); area.innerHTML = '<div class="msg" id="mapmsg">Waxing the skis...</div>';
+    return GL;
+  }
+  GL.on('styleimagemissing', e => { if (e.id === 'trees' && !GL.hasImage('trees')) { G.treeBrg = GL.getBearing(); GL.addImage('trees', trees(G.treeBrg), { pixelRatio: 2 }); } });
+  GL.on('moveend', () => { refreshTrees(); if (G.pins.length) declutter(); });
+  GL.on('rotate', needle);
+  GL.on('pitch', hazeOp);
+  GL.on('error', e => console.warn('map:', e && e.error && e.error.message));
+  return GL;
+}
+function glMsg(html) { const el = $('#glmsg'); if (!el) return; el.hidden = html == null; if (html != null) el.innerHTML = html; }
+function needle() { const n = $('#needle'); if (n && GL) n.setAttribute('transform', 'rotate(' + (-GL.getBearing()).toFixed(1) + ' 12 12)'); }
+// the sky haze belongs to tilted views; it fades as the map is tipped flat
+function hazeOp() { const h = $('#haze'); if (h && GL) h.style.opacity = Math.max(0, Math.min(1, (GL.getPitch() - 35) / 25)); }
+// Like a painted trail map, the cut trails are drawn wider than life at the starting view (z0), then
+// keep their width on the ground as you zoom in.
+function widths(z0) {
+  GL.setPaintProperty('cut', 'line-width', ['interpolate', ['exponential', 2], ['zoom'], z0 - 2, 2.4, z0, 7, z0 + 3, 56]);
+  GL.setPaintProperty('hl', 'line-width', ['interpolate', ['exponential', 1.6], ['zoom'], z0 - 2, 5, z0, 11, z0 + 3, 30]);
+  GL.setPaintProperty('run', 'line-width', ['interpolate', ['exponential', 1.5], ['zoom'], z0 - 2, 1.2, z0, 2.4, z0 + 3, 6]);
+  GL.setPaintProperty('lift', 'line-width', ['interpolate', ['linear'], ['zoom'], z0 - 2, 1, z0, 1.6, z0 + 3, 3]);
+}
+// Frame the tilted view: move and zoom until the runs fill the map below its sky band. A few passes,
+// because perspective is not linear.
+function fit(pts) {
+  const el = GL.getContainer(), W = el.clientWidth, H = el.clientHeight;
+  const box = { l: 10, r: W - 10, t: Math.round(H * 0.16), b: H - 14 };
+  const B = GL.getBearing() * Math.PI / 180, cosP = Math.cos(GL.getPitch() * Math.PI / 180);
+  const measure = () => {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const p of pts) { const q = GL.project(p); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+    return { f: Math.log2(Math.min((box.r - box.l) / Math.max(1, x1 - x0), (box.b - box.t) / Math.max(1, y1 - y0))),
+             dx: (x0 + x1) / 2 - (box.l + box.r) / 2, dy: (y0 + y1) / 2 - (box.t + box.b) / 2 };
+  };
+  const move = (dx, dy, zoom) => {
+    // screen shift -> ground shift near the view centre: across is 1:1, along the view is stretched by the tilt
+    const c = GL.getCenter(), k0 = Math.cos(c.lat * Math.PI / 180);
+    const mpp = 40075016.686 * k0 / (512 * Math.pow(2, GL.getZoom())), across = dx * mpp, along = -dy * mpp / cosP;
+    const to = [c.lng + (across * Math.cos(B) + along * Math.sin(B)) / (111320 * k0), c.lat + (-across * Math.sin(B) + along * Math.cos(B)) / 110574];
+    // give the ground height explicitly: a jump to a new zoom would otherwise read it from tiles not loaded yet
+    const el2 = GL.queryTerrainElevation(to);
+    GL.jumpTo({ center: to, zoom: Math.max(8, Math.min(16, zoom)), ...(el2 == null ? {} : { elevation: el2 }) });
+  };
+  // centre first, then home in on the zoom where the runs just fit (secant steps), re-centring each time
+  for (let k = 0; k < 3; k++) { const m = measure(); move(m.dx, m.dy, GL.getZoom()); }
+  let z0 = GL.getZoom(), f0 = measure().f, z1 = z0 + 0.5 * f0;
+  for (let k = 0; k < 10; k++) {
+    move(0, 0, z1);
+    for (let j = 0; j < 2; j++) { const m = measure(); move(m.dx, m.dy, z1); }
+    const f1 = measure().f;
+    if (Math.abs(f1) < 0.015) break;
+    const z2 = Math.abs(f1 - f0) > 1e-4 ? z1 - f1 * (z1 - z0) / (f1 - f0) : z1 + 0.5 * f1;
+    z0 = z1; f0 = f1; z1 = Math.max(z1 - 1, Math.min(z1 + 1, z2));
+  }
+  if (measure().f < 0) move(0, 0, GL.getZoom() + measure().f);   // never leave runs cut off
+  const m = measure(); move(m.dx, m.dy, GL.getZoom());
+}
+// when two run signs land close together on screen, raise the farther one on a taller post
+function declutter() {
+  const P = G.pins.map(p => GL.project(p.getLngLat())), lift = P.map(() => 0);
+  const order = P.map((_, k) => k).sort((a, b) => P[b].y - P[a].y);
+  order.forEach((k, n) => {
+    for (let pass = 0; pass < 3; pass++) for (const j of order.slice(0, n)) {
+      const dy = (P[j].y - lift[j]) - (P[k].y - lift[k]);
+      if (Math.abs(P[k].x - P[j].x) < 30 && dy < 30) lift[k] += 30 - dy;
+    }
+  });
+  G.pins.forEach((p, k) => p.getElement().style.setProperty('--lift', Math.min(lift[k], 120) + 'px'));
+}
+// Animate to look at a point on the mountain. The map holds the camera height still while it moves
+// (freezeElevation), so aim where the view line through that point meets the held height, and back the
+// camera off by the same amount: the point then lands in the middle at the asked zoom.
+function glide(o) {
+  const E = GL.getCenterElevation(), P = (o.pitch ?? GL.getPitch()) * Math.PI / 180, B = (o.bearing ?? GL.getBearing()) * Math.PI / 180;
+  const c = maplibregl.LngLat.convert(o.center), k0 = Math.cos(c.lat * Math.PI / 180), dh = o.elevation - E;
+  const along = dh * Math.tan(P), mpp = 40075016.686 * k0 / (512 * Math.pow(2, o.zoom));
+  const dist = 0.5 / Math.tan(0.6435011087932844 / 2) * GL.getCanvas().clientHeight * mpp;   // camera to centre, metres
+  GL.easeTo({ ...o, center: [c.lng + along * Math.sin(B) / (111320 * k0), c.lat + along * Math.cos(B) / 110574],
+    zoom: o.zoom - Math.log2(Math.max(0.2, 1 + dh / Math.cos(P) / dist)), elevation: undefined, freezeElevation: true });
+}
+async function draw3d(id, label, lifts, done) {
+  G.lifts = lifts; G.done = done;
+  $('#rtag').textContent = label; $('#gl').setAttribute('aria-label', label + ': 3D ski run map');
+  if (G.want === id) { legend(id, lifts); if (G.ready) apply(); return; }
+  const tok = ++G.token; G.want = id; G.ready = false; G.cam = null;
+  glMsg('Waxing the skis...'); clearFamous();
+  let m;
+  try { m = await getMap(id); } catch (e) {
+    if (tok !== G.token) return;
+    G.want = null;
+    glMsg('<div>This map did not load.<br><button class="ghost" style="margin-top:12px" id="retry" type="button">Try again</button></div>');
+    $('#retry').onclick = () => draw3d(id, label, G.lifts, G.done);
+    return;
+  }
+  if (tok !== G.token) return;
+  legend(id, lifts, m);
+  const r = BY[id];
+  const line = e => ({ type: 'LineString', coordinates: decodePts(e).map(([x, y]) => lngLat(r.geo, x, y)) });
+  const runs = m.r.map(([d, e], i) => ({ type: 'Feature', properties: { d, i }, geometry: line(e) }));
+  const lines = m.l.map(e => ({ type: 'Feature', properties: {}, geometry: line(e) }));
+  G.fr = (r.fr || []).map(([name, sym, x, y, hl]) => ({ name, sym, hl, ll: lngLat(r.geo, x, y) }));
+  const go = () => {
+    if (tok !== G.token) return;
+    GL.getSource('runs').setData({ type: 'FeatureCollection', features: runs });
+    GL.getSource('lifts').setData({ type: 'FeatureCollection', features: lines });
+    GL.setLayoutProperty('lift', 'visibility', 'none');
+    GL.setMinZoom(null); GL.setMaxBounds(null); GL.resize();
+    const b = new maplibregl.LngLatBounds();
+    runs.forEach(f => f.geometry.coordinates.forEach(c => b.extend(c)));
+    const c = GL.cameraForBounds(b, { bearing: r.brg, padding: 30 });
+    GL.jumpTo({ center: c.center, zoom: c.zoom + ZOOM_IN, bearing: r.brg, pitch: PITCH, padding: { top: 0, bottom: 0, left: 0, right: 0 } });
+    const pts = [];
+    runs.forEach(f => f.geometry.coordinates.forEach((p, i, a) => { if (i % 4 === 0 || i === a.length - 1) pts.push(p); }));
+    // frame twice: the second pass runs once the finer terrain tiles for the framed view have loaded
+    const whenIdle = (fn, ms) => { let ran = false; const run = () => { if (!ran && tok === G.token) { ran = true; fn(); } }; GL.once('idle', run); setTimeout(run, ms); };
+    whenIdle(() => { fit(pts); whenIdle(() => settle(b, pts), 5000); }, 7000);
+  };
+  // the style's own sources exist once it is parsed, even if an outside tile server is down
+  const ready = () => { if (GL.getSource('runs')) go(); else GL.once('styledata', ready); };
+  ready();
+}
+function settle(b, pts) {
+  fit(pts);
+  G.cam = { center: GL.getCenter(), zoom: GL.getZoom(), bearing: GL.getBearing(), pitch: GL.getPitch(), elevation: GL.getCenterElevation(), padding: { top: 0, bottom: 0, left: 0, right: 0 } };
+  widths(G.cam.zoom);
+  // keep the map credits folded into their (i) button so they do not cover the runs
+  GL.getContainer().querySelectorAll('.maplibregl-compact-show').forEach(el => el.classList.remove('maplibregl-compact-show'));
+  // keep players near the mountain: no zooming far out, no wandering off to the next town. The box must still
+  // hold the whole (flat) view at the lowest zoom, or the map would refuse that zoom.
+  const minZ = G.cam.zoom - ZOOM_OUT_ROOM, k0 = Math.cos(G.cam.center.lat * Math.PI / 180), el = GL.getContainer();
+  const mpp = 40075016.686 * k0 / (512 * Math.pow(2, minZ)), hx = el.clientWidth * mpp * 0.6 / (111320 * k0), hy = el.clientHeight * mpp * 0.6 / 110574;
+  const w = b.getEast() - b.getWest(), h = b.getNorth() - b.getSouth();
+  GL.setMaxBounds([[Math.min(b.getWest() - w * .6, G.cam.center.lng - hx), Math.min(b.getSouth() - h * .6, G.cam.center.lat - hy)],
+                   [Math.max(b.getEast() + w * .6, G.cam.center.lng + hx), Math.max(b.getNorth() + h * .6, G.cam.center.lat + hy)]]);
+  GL.setMinZoom(minZ);
+  refreshTrees(); needle(); hazeOp();
+  G.ready = true; apply(); glMsg(null);
+}
+function apply() {
+  GL.setLayoutProperty('lift', 'visibility', G.lifts ? 'visible' : 'none');
+  if (G.done) { if (!G.pins.length) showFamous(); }
+  else clearFamous();
+}
+const famList = fr => fr.map((f, k) => '<li><button type="button" data-fr="' + k + '" aria-pressed="false" aria-label="' + esc((k + 1) + '. ' + f.name + ', ' + SYM_NAME[f.sym]) + '"><span class="n" aria-hidden="true">' + (k + 1) + '</span><span class="nm" aria-hidden="true">' + esc(f.name) + '</span><span class="sym" aria-hidden="true">' + SYM[f.sym] + '</span></button></li>').join('');
+function showFamous() {
+  clearFamous();
+  if (!G.fr.length) return;
+  $('#famlist').innerHTML = famList(G.fr); $('#fam').hidden = false;
+  G.pins = G.fr.map((f, k) => {
+    const el = document.createElement('button');
+    el.type = 'button'; el.className = 'pin'; el.dataset.fr = k; el.setAttribute('aria-label', (k + 1) + '. ' + f.name);
+    el.innerHTML = '<span>' + (k + 1) + '</span><i></i>';
+    return new maplibregl.Marker({ element: el, anchor: 'bottom' }).setLngLat(f.ll).addTo(GL);
+  });
+  declutter();
+}
+function clearFamous() {
+  G.pins.forEach(p => p.remove()); G.pins = []; G.sel = -1;
+  const fam = $('#fam'); if (fam) fam.hidden = true;
+  if (GL && GL.getLayer('hl')) GL.setFilter('hl', NONE);
+}
+function famState() {
+  document.querySelectorAll('#famlist button').forEach((b, j) => b.setAttribute('aria-pressed', String(j === G.sel)));
+  document.querySelectorAll('.pin').forEach(p => p.classList.toggle('on', +p.dataset.fr === G.sel));
+}
+// tap a famous run: fly to it and light the whole run up
+function pick3d(k) {
+  if (!G.cam || !G.fr[k]) return;
+  G.sel = G.sel === k ? -1 : k;
+  GL.setFilter('hl', G.sel < 0 ? NONE : ['in', ['get', 'i'], ['literal', G.fr[G.sel].hl]]);
+  famState();
+  if (G.sel >= 0) {
+    // land the run in the open part of the map, below the famous runs card
+    const f = G.fr[G.sel], h = GL.queryTerrainElevation(f.ll), card = $('#fam').getBoundingClientRect(), top = $('#gl').getBoundingClientRect().top;
+    glide({ center: f.ll, elevation: h == null ? GL.getCenterElevation() : h, zoom: Math.max(GL.getZoom(), G.cam.zoom + 0.9), duration: 1100,
+      padding: { top: Math.max(0, Math.round(card.bottom - top + 6)), bottom: 0, left: 0, right: 0 } });
+  }
+}
+// the flat map's version: numbered signs over the drawing and a gold highlight under the run
+function famous2d(id, done) {
+  const area = $('#maparea');
+  area.querySelectorAll('.pin2').forEach(p => p.remove());
+  const old = $('#fam'); if (old) old.remove();
+  if (svgEl) { const h = svgEl.querySelector('.frhl'); if (h) h.remove(); }
+  G.sel = -1;
+  const r = BY[id];
+  if (!done || !svgEl || !r.fr || !r.fr.length) return;
+  const vb = svgEl.viewBox.baseVal, M = Math.max(vb.width, vb.height);
+  G.fr = r.fr.map(([name, sym, x, y, hl]) => ({ name, sym, hl, x, y }));
+  const at = (v, o, len) => ((0.5 - len / (2 * M) + (v - o) / M) * 100).toFixed(2) + '%';
+  area.insertAdjacentHTML('beforeend', FAM_CARD + G.fr.map((f, k) => '<button class="pin pin2" type="button" data-fr="' + k + '" aria-label="' + esc((k + 1) + '. ' + f.name) + '" style="left:' + at(f.x, vb.x, vb.width) + ';top:' + at(f.y, vb.y, vb.height) + '"><span>' + (k + 1) + '</span><i></i></button>').join(''));
+  $('#famlist').innerHTML = famList(G.fr); $('#fam').hidden = false;
+}
+function pick2d(k) {
+  if (!svgEl || !G.fr[k]) return;
+  G.sel = G.sel === k ? -1 : k;
+  const old = svgEl.querySelector('.frhl'); if (old) old.remove();
+  if (G.sel >= 0) {
+    const g = svgEl.querySelector('.runs'), paths = g.querySelectorAll('path'), w = parseFloat(g.getAttribute('stroke-width')) || 2;
+    g.insertAdjacentHTML('beforebegin', '<g class="frhl" fill="none" stroke="#ffb000" stroke-opacity=".85" stroke-linecap="round" stroke-linejoin="round" stroke-width="' + (w * 3.2).toFixed(2) + '">'
+      + G.fr[G.sel].hl.map(i => paths[i] ? '<path d="' + paths[i].getAttribute('d') + '"/>' : '').join('') + '</g>');
+  }
+  famState();
 }
 
 /* ---------- current round context ---------- */
@@ -450,7 +775,7 @@ function renderRound() {
   $('#pracbar').hidden = V.mode !== 'practice';
   setSub(); pips();
   const c = ctx(), r = BY[c.id], done = c.rs.p !== null;
-  drawMap(c.id, c.label, done || !!c.rs.h[2]);
+  drawMap(c.id, c.label, done || !!c.rs.h[2], done);
   $('#hints').hidden = done;
   // hint chips
   $('#hints').innerHTML = '<p class="hlab">Stuck? Each hint costs ' + COST + ' points.</p><div class="hgrid">' + HINT_ORDER.map(i => {
@@ -586,6 +911,9 @@ function openStats() {
 
 /* ---------- events ---------- */
 document.addEventListener('click', e => {
+  const f = e.target.closest('[data-fr]'); if (f) return GL ? pick3d(+f.dataset.fr) : pick2d(+f.dataset.fr);
+  const fh = e.target.closest('#famhead'); if (fh) { const open = fh.getAttribute('aria-expanded') !== 'true'; fh.setAttribute('aria-expanded', String(open)); $('#famlist').hidden = !open; return; }
+  if (e.target.closest('#compass')) { if (GL && G.cam) glide({ ...G.cam, duration: 800 }); return; }
   const o = e.target.closest('[data-o]'); if (o && !o.disabled) return answer(o.dataset.o);
   const h = e.target.closest('[data-h]'); if (h && !h.disabled) return useHint(+h.dataset.h);
   const x = e.target.closest('[data-close]'); if (x) x.closest('dialog').close();
@@ -604,7 +932,7 @@ document.addEventListener('keydown', e => {
   if (/^[1-4]$/.test(e.key)) { const b = document.querySelectorAll('#opts .opt')[+e.key - 1]; if (b && !b.disabled) b.click(); }
   else if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) { const b = $('#bNext'); if (b) b.click(); }
 });
-ro = new ResizeObserver(sizeStrokes); ro.observe($('#maparea'));
+ro = new ResizeObserver(() => { sizeStrokes(); if (GL && $('#maparea').clientWidth) GL.resize(); }); ro.observe($('#maparea'));
 
 /* ---------- boot ---------- */
 function boot2() {
@@ -621,6 +949,7 @@ async function start(hot) {
   if (!S.days || !S.prac) S = blank();
   if (hot && hot.V && hot.V.mode === 'practice') V.mode = 'practice';
   window.claude?.hot?.snapshot?.(() => ({ S, V }));
+  if (makeGL()) $('#ruleView').innerHTML = 'Maps are <b>3D</b>, looking up the mountain like a resort trail map. Move the view with two fingers (or your mouse), and tap the compass to reset it.';
   try {
     const res = await fetch('resorts.json?v=' + DATA_V);
     if (!res.ok) throw new Error('index');
@@ -637,7 +966,7 @@ async function start(hot) {
   boot2();
   if (!S.help) $('#intro').hidden = false;
 }
-window.SKIDLE = { dailyIds: d => dailyIds(d), optionsFor: (a, s, e) => optionsFor(a, s, e), todayIndex };
+window.SKIDLE = { dailyIds: d => dailyIds(d), optionsFor: (a, s, e) => optionsFor(a, s, e), todayIndex, map: () => GL };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
