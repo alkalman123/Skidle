@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Skidle 3D preview</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="vendor/maplibre-gl-5.24.1/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800&family=Barlow:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:#dbe8f8;color:#0c1626;font:16px/1.4 Barlow,system-ui,sans-serif}
+#map{position:fixed;inset:0}
+.bar{position:fixed;top:0;left:0;right:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:rgba(27,106,224,.92);color:#fff}
+.bar h1{margin:0 4px 0 0;font:800 26px/1 "Barlow Condensed",sans-serif}
+.bar a{color:#fff;font-weight:600;font-size:14px;margin-left:auto}
+select,button{font:600 15px Barlow,sans-serif;min-height:44px;border-radius:10px;border:0;padding:0 12px}
+select{flex:1 1 160px;max-width:300px;background:#fff;color:#0c1626}
+button{background:rgba(255,255,255,.2);color:#fff;cursor:pointer}
+button[aria-pressed=true]{background:#fff;color:#1b6ae0}
+button:focus-visible,select:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+.legend{position:fixed;left:12px;bottom:calc(30px + env(safe-area-inset-bottom));z-index:2;display:flex;flex-wrap:wrap;gap:4px 12px;background:rgba(255,255,255,.94);border-radius:12px;padding:8px 12px;font-weight:600;font-size:14px;box-shadow:0 4px 16px rgba(10,22,48,.18)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend svg{width:14px;height:14px}
+.msg{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;font-weight:600;z-index:1}
+.maplibregl-ctrl-attrib{font-size:11px}
+</style>
+</head>
+<body>
+<div id="map" role="img" aria-label="3D ski run map"></div>
+<div class="msg" id="msg">Loading the mountain...</div>
+<div class="bar">
+  <h1>Skidle 3D</h1>
+  <button id="prev" type="button" aria-label="Previous resort">&#8249;</button>
+  <select id="pick" aria-label="Resort"></select>
+  <button id="next" type="button" aria-label="Next resort">&#8250;</button>
+  <button id="lifts" type="button" aria-pressed="false">Lifts</button>
+  <button id="reset" type="button">Reset view</button>
+  <a href="./">Back to Skidle</a>
+</div>
+<div class="legend" aria-label="Run colors">
+  <span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="#17924a"/></svg>Green</span>
+  <span><svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" fill="#1f5fd1"/></svg>Blue</span>
+  <span><svg viewBox="0 0 16 16"><path d="M8 1l7 7-7 7-7-7z" fill="#0d0f12"/></svg>Black</span>
+  <span><svg viewBox="0 0 16 16"><path d="M1 8h14" stroke="#c81e2c" stroke-width="2" stroke-dasharray="4 2.5"/></svg>Lift</span>
+</div>
+<script src="vendor/maplibre-gl-5.24.1/maplibre-gl.js"></script>
+<script>
+{
+const DATA_V = '4';
+const $ = s => document.querySelector(s);
+const EMPTY = { type: 'FeatureCollection', features: [] };
+const DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+let BY = {}, LIST = [], cur = null, cam = null;
+
+function decode(s) {
+  const v = [], out = []; let i = 0, x = 0, y = 0;
+  while (i < s.length) { let r = 0, sh = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); v.push(r & 1 ? ~(r >> 1) : r >> 1); }
+  for (let j = 0; j + 1 < v.length; j += 2) { x += v[j]; y += v[j + 1]; out.push([x, y]); }
+  return out;
+}
+function lngLat(geo, x, y) {
+  const [lat0, lon0, minx, miny, sc] = geo, k = Math.cos(lat0 * Math.PI / 180);
+  return [lon0 + (x / sc + minx) / (k * 111320), lat0 - (y / sc + miny) / 110574];
+}
+function trees() {
+  const s = 48, c = document.createElement('canvas'); c.width = c.height = s;
+  const g = c.getContext('2d');
+  g.fillStyle = 'rgba(58,98,86,0.5)'; g.fillRect(0, 0, s, s);
+  const spots = [[7, 12], [20, 7], [34, 11], [43, 24], [13, 28], [27, 23], [8, 43], [22, 40], [37, 38]];
+  for (const [x, y] of spots) {
+    g.fillStyle = '#1d3f37'; g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 4.2, y + 3.5); g.lineTo(x - 4.2, y + 3.5); g.closePath(); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.moveTo(x, y - 7); g.lineTo(x + 1.6, y - 2.6); g.lineTo(x - .4, y - 3.2); g.closePath(); g.fill();
+  }
+  return g.getImageData(0, 0, s, s);
+}
+const style = {
+  version: 8,
+  sources: {
+    terrain: { type: 'raster-dem', tiles: [DEM], tileSize: 256, encoding: 'terrarium', maxzoom: 14, attribution: 'Terrain: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">AWS Terrain Tiles</a>' },
+    shade: { type: 'raster-dem', tiles: [DEM], tileSize: 256, encoding: 'terrarium', maxzoom: 14 },
+    omt: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' },
+    runs: { type: 'geojson', data: EMPTY, attribution: 'Runs and lifts © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, via OpenSkiMap' },
+    lifts: { type: 'geojson', data: EMPTY }
+  },
+  terrain: { source: 'terrain', exaggeration: 1.35 },
+  sky: { 'sky-color': '#2f74d8', 'horizon-color': '#cfe2fb', 'fog-color': '#e6effb', 'sky-horizon-blend': 0.55, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.75, 'atmosphere-blend': 0 },
+  layers: [
+    { id: 'snow', type: 'background', paint: { 'background-color': '#eef4fb' } },
+    { id: 'shade', type: 'hillshade', source: 'shade', paint: { 'hillshade-shadow-color': '#4f6ea3', 'hillshade-highlight-color': '#ffffff', 'hillshade-accent-color': '#89a6cf', 'hillshade-exaggeration': 0.7, 'hillshade-illumination-anchor': 'viewport', 'hillshade-illumination-direction': 315 } },
+    { id: 'ice', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'ice'], paint: { 'fill-color': '#f9fcff', 'fill-opacity': 0.7 } },
+    { id: 'water', type: 'fill', source: 'omt', 'source-layer': 'water', paint: { 'fill-color': '#7eaee0' } },
+    { id: 'woods', type: 'fill', source: 'omt', 'source-layer': 'landcover', filter: ['==', ['get', 'class'], 'wood'], paint: { 'fill-pattern': 'trees', 'fill-opacity': 0.95 } },
+    { id: 'cut', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#ffffff', 'line-opacity': 0.92, 'line-blur': 0.6, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 2.5, 13, 5, 15, 10] } },
+    { id: 'run', type: 'line', source: 'runs', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': ['match', ['get', 'd'], 1, '#17924a', 2, '#1f5fd1', 3, '#0d0f12', '#8d99a6'], 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1, 13, 1.8, 15, 3.2] } },
+    { id: 'lift', type: 'line', source: 'lifts', layout: { visibility: 'none', 'line-cap': 'round' }, paint: { 'line-color': '#c81e2c', 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1, 15, 2.4], 'line-dasharray': [2, 1.4] } }
+  ]
+};
+
+let map;
+try {
+  map = new maplibregl.Map({ container: 'map', style, center: [-106.36, 39.61], zoom: 12, pitch: 60, maxPitch: 75, attributionControl: { compact: true } });
+} catch (e) {
+  $('#msg').textContent = 'This browser cannot draw 3D maps (WebGL is off).';
+}
+if (map) {
+  map.on('styleimagemissing', e => { if (e.id === 'trees' && !map.hasImage('trees')) map.addImage('trees', trees(), { pixelRatio: 2 }); });
+  map.on('error', e => console.warn('map error', e && e.error && e.error.message));
+  setTimeout(() => { $('#msg').hidden = true; }, 9000);
+  fetch('resorts.json?v=' + DATA_V).then(r => r.json()).then(idx => {
+    LIST = idx.resorts.slice().sort((a, b) => a.name.localeCompare(b.name));
+    LIST.forEach(r => { BY[r.id] = r; });
+    $('#pick').innerHTML = LIST.map(r => '<option value="' + r.id + '">' + r.name.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</option>').join('');
+    const want = location.hash.slice(1);
+    show(BY[want] ? want : 'vail');
+  }).catch(() => { $('#msg').textContent = 'Could not load the resort list.'; });
+}
+async function show(id) {
+  const r = BY[id]; if (!r) return;
+  cur = id; $('#pick').value = id;
+  if (location.hash.slice(1) !== id) history.replaceState(null, '', '#' + id);
+  const m = await fetch('maps/' + r.f + '.json?v=' + DATA_V).then(x => x.json());
+  if (cur !== id) return;
+  const runs = m.r.map(([d, e]) => ({ type: 'Feature', properties: { d }, geometry: { type: 'LineString', coordinates: decode(e).map(([x, y]) => lngLat(r.geo, x, y)) } }));
+  const lifts = m.l.map(e => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: decode(e).map(([x, y]) => lngLat(r.geo, x, y)) } }));
+  const go = () => {
+    map.getSource('runs').setData({ type: 'FeatureCollection', features: runs });
+    map.getSource('lifts').setData({ type: 'FeatureCollection', features: lifts });
+    const b = new maplibregl.LngLatBounds();
+    runs.forEach(f => f.geometry.coordinates.forEach(c => b.extend(c)));
+    const c = map.cameraForBounds(b, { bearing: r.brg, padding: { top: 110, bottom: 70, left: 24, right: 24 } });
+    cam = { center: c.center, zoom: c.zoom + 0.35, bearing: r.brg, pitch: 58 };
+    map.jumpTo(cam);
+  };
+  ready(() => { go(); $('#msg').hidden = true; });
+}
+// the style's own sources exist once the style object is parsed, even if an outside tile server is down
+function ready(fn) { if (map.getSource('runs')) fn(); else map.once('styledata', () => ready(fn)); }
+const step = n => { const i = LIST.findIndex(r => r.id === cur); show(LIST[(i + n + LIST.length) % LIST.length].id); };
+$('#prev').onclick = () => step(-1);
+$('#next').onclick = () => step(1);
+$('#pick').onchange = e => show(e.target.value);
+$('#reset').onclick = () => { if (cam) map.easeTo({ ...cam, duration: 800 }); };
+$('#lifts').onclick = e => { const on = e.currentTarget.getAttribute('aria-pressed') !== 'true'; e.currentTarget.setAttribute('aria-pressed', String(on)); map.setLayoutProperty('lift', 'visibility', on ? 'visible' : 'none'); };
+addEventListener('hashchange', () => { const id = location.hash.slice(1); if (BY[id] && id !== cur) show(id); });
+}
+</script>
+</body>
+</html>
