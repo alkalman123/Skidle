@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Skidle terrain check</title>
+<style>body{font:13px/1.3 ui-monospace,monospace;margin:12px}pre{white-space:pre-wrap;word-break:break-all}</style>
+</head>
+<body>
+<p>Test page used while building the 3D map: it checks that the terrain and forest tile servers answer from a normal web page.</p>
+<pre id="out">working...</pre>
+<script type="module">
+import { VectorTile } from 'https://cdn.jsdelivr.net/npm/@mapbox/vector-tile@3.0.0/+esm';
+import Pbf from 'https://cdn.jsdelivr.net/npm/pbf@5.2.1/+esm';
+const out = document.getElementById('out');
+const q = new URLSearchParams(location.search), id = q.get('r') || 'vail', Z = +(q.get('z') || 12), PX = +(q.get('px') || 128);
+const log = [];
+const note = s => { log.push(s); };
+function decode(s) {
+  const v = [], o = []; let i = 0, x = 0, y = 0;
+  while (i < s.length) { let r = 0, sh = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); v.push(r & 1 ? ~(r >> 1) : r >> 1); }
+  for (let j = 0; j + 1 < v.length; j += 2) { x += v[j]; y += v[j + 1]; o.push([x, y]); }
+  return o;
+}
+const lngLat = (g, x, y) => { const k = Math.cos(g[0] * Math.PI / 180); return [g[1] + (x / g[4] + g[2]) / (k * 111320), g[0] - (y / g[4] + g[3]) / 110574]; };
+const tx = (lon, z) => (lon + 180) / 360 * 2 ** z;
+const ty = (lat, z) => { const r = lat * Math.PI / 180; return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z; };
+const b64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+try {
+  const idx = await (await fetch('../resorts.json?v=4')).json();
+  const r = idx.resorts.find(x => x.id === id);
+  const m = await (await fetch('../maps/' + r.f + '.json?v=4')).json();
+  let w = 1e9, e = -1e9, s = 1e9, n = -1e9;
+  for (const [, enc] of m.r) for (const [x, y] of decode(enc)) { const [lo, la] = lngLat(r.geo, x, y); w = Math.min(w, lo); e = Math.max(e, lo); s = Math.min(s, la); n = Math.max(n, la); }
+  const mx = (e - w) * 0.35, my = (n - s) * 0.35; w -= mx; e += mx; s -= my; n += my;
+  const x0 = Math.floor(tx(w, Z)), x1 = Math.floor(tx(e, Z)), y0 = Math.floor(ty(n, Z)), y1 = Math.floor(ty(s, Z));
+  const nx = x1 - x0 + 1, ny = y1 - y0 + 1, W = nx * PX, H = ny * PX, f = 256 / PX;
+  note('resort ' + id + ' z' + Z + ' tiles x' + x0 + '-' + x1 + ' y' + y0 + '-' + y1);
+  const dem = new Uint16Array(W * H);
+  const c = new OffscreenCanvas(256, 256), g = c.getContext('2d', { willReadFrequently: true });
+  let demOk = 0, hmin = 1e9, hmax = -1e9;
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const url = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/' + Z + '/' + (x0 + i) + '/' + (y0 + j) + '.png';
+    const res = await fetch(url, { mode: 'cors' });
+    if (!res.ok) { note('dem ' + res.status + ' ' + url); continue; }
+    const bmp = await createImageBitmap(await res.blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+    g.clearRect(0, 0, 256, 256); g.drawImage(bmp, 0, 0);
+    const d = g.getImageData(0, 0, 256, 256).data; demOk++;
+    for (let py = 0; py < PX; py++) for (let px = 0; px < PX; px++) {
+      let sum = 0, cnt = 0;
+      for (let yy = 0; yy < f; yy++) for (let xx = 0; xx < f; xx++) { const p = ((py * f + yy) * 256 + px * f + xx) * 4; sum += d[p] * 256 + d[p + 1] + d[p + 2] / 256 - 32768; cnt++; }
+      const h = sum / cnt; hmin = Math.min(hmin, h); hmax = Math.max(hmax, h);
+      dem[(j * PX + py) * W + i * PX + px] = Math.max(0, Math.min(65535, Math.round((h + 500) * 4)));
+    }
+  }
+  note('dem tiles ok ' + demOk + '/' + nx * ny + ', elevation ' + Math.round(hmin) + ' to ' + Math.round(hmax) + ' m');
+  const tj = await (await fetch('https://tiles.openfreemap.org/planet', { mode: 'cors' })).json();
+  note('vector layers: ' + (tj.vector_layers || []).map(l => l.id).join(','));
+  const mask = new OffscreenCanvas(W, H), mg = mask.getContext('2d', { willReadFrequently: true });
+  mg.fillStyle = '#fff'; let woods = 0, waters = 0;
+  const wat = new OffscreenCanvas(W, H), wg = wat.getContext('2d', { willReadFrequently: true }); wg.fillStyle = '#fff';
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+    const url = tj.tiles[0].replace('{z}', Z).replace('{x}', x0 + i).replace('{y}', y0 + j);
+    const res = await fetch(url, { mode: 'cors' });
+    if (!res.ok) { note('vt ' + res.status); continue; }
+    const vt = new VectorTile(new Pbf(new Uint8Array(await res.arrayBuffer())));
+    for (const [lname, ctx2, isWood] of [['landcover', mg, true], ['water', wg, false]]) {
+      const L = vt.layers[lname]; if (!L) continue;
+      for (let k = 0; k < L.length; k++) {
+        const ft = L.feature(k);
+        if (isWood && ft.properties.class !== 'wood') continue;
+        if (ft.type !== 3) continue;
+        isWood ? woods++ : waters++;
+        const sc = PX / L.extent; ctx2.beginPath();
+        for (const ring of ft.loadGeometry()) ring.forEach((p, t) => (t ? ctx2.lineTo : ctx2.moveTo).call(ctx2, i * PX + p.x * sc, j * PX + p.y * sc));
+        ctx2.fill('evenodd');
+      }
+    }
+  }
+  note('wood features ' + woods + ', water features ' + waters);
+  const md = mg.getImageData(0, 0, W, H).data, wd = wg.getImageData(0, 0, W, H).data, bits = new Uint8Array(Math.ceil(W * H / 4));
+  for (let p = 0; p < W * H; p++) { const v = (md[p * 4 + 3] > 127 ? 1 : 0) | (wd[p * 4 + 3] > 127 ? 2 : 0); bits[p >> 2] |= v << ((p & 3) * 2); }
+  out.textContent = JSON.stringify({ id, z: Z, x0, y0, nx, ny, px: PX, log }) + '\n#DEM\n' + b64(new Uint8Array(dem.buffer)) + '\n#MASK\n' + b64(bits) + '\n#END';
+} catch (err) {
+  out.textContent = 'FAILED: ' + err + '\n' + log.join('\n');
+}
+</script>
+</body>
+</html>
