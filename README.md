@@ -2,7 +2,7 @@
 
 The daily ski map game. Every day you get the run maps of 5 of North America's 50 best-known ski resorts, drawn north up with green, blue and black runs, and you pick each resort from 4 choices. Hints (20 points each) give a written clue about the resort, its state, its run stats or its lifts.
 
-Play: https://alkalman123.github.io/Skidle/
+Play: https://skidle.io/
 
 ## How it works
 
