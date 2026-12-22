@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Skidle</title>
-<meta name="claude:search" content="Skidle is a daily ski resort guessing game. Each day shows five ski run maps from North America's 50 best-known ski resorts, with runs colored green, blue and black, and you pick the right resort from four choices. Hints reveal the state, the run stats or the lifts, and you can share your score, track streaks and keep playing in practice mode. Like Wordle or Worldle, for skiers.">
+<title>Powdle</title>
+<meta name="claude:search" content="Powdle is a daily ski resort guessing game. Each day shows five ski run maps from North America's 50 best-known ski resorts, with runs colored green, blue and black, and you pick the right resort from four choices. Hints reveal the state, the run stats or the lifts, and you can share your score, track streaks and keep playing in practice mode. Like Wordle or Worldle, for skiers.">
 <meta name="description" content="Guess the ski resort from its run map. 5 US and Canada resorts a day, 4 choices each. Share your score and keep your streak.">
 <meta name="theme-color" content="#1b6ae0">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Skidle: the daily ski map game">
+<meta property="og:title" content="Powdle: the daily ski map game">
 <meta property="og:description" content="Guess the ski resort from its run map. 5 resorts a day. How many can you get?">
-<meta property="og:image" content="https://alkalman123.github.io/Skidle/og.png">
-<meta property="og:url" content="https://alkalman123.github.io/Skidle/">
+<meta property="og:image" content="https://powdle.io/og.png">
+<meta property="og:url" content="https://powdle.io/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -50,7 +50,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #ffb000;outline-offset:2p
 <header class="top">
   <div class="wrap">
     <div class="bar">
-      <h1 class="mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 34 16 12l6 9 4-6 11 19z" fill="#fff"/><path d="M16 12l-4.2 7.2 2.6-1.4 1.6 2 1.8-2.2 2.3 2.4L16 12z" fill="#1b6ae0"/><path d="M26 15l-2.4 3.6 1.4-.6 1 1.2 1-1.2 1.3.6z" fill="#1b6ae0"/></svg>Skidle</h1>
+      <h1 class="mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M3 34 16 12l6 9 4-6 11 19z" fill="#fff"/><path d="M16 12l-4.2 7.2 2.6-1.4 1.6 2 1.8-2.2 2.3 2.4L16 12z" fill="#1b6ae0"/><path d="M26 15l-2.4 3.6 1.4-.6 1 1.2 1-1.2 1.3.6z" fill="#1b6ae0"/></svg>Powdle</h1>
       <div class="tools">
         <button class="ib" id="bStats" aria-label="Your stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-6"/></svg></button>
         <button class="ib" id="bHelp" aria-label="How to play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9.2 9a2.9 2.9 0 1 1 4.3 2.5c-.9.5-1.5 1.2-1.5 2.2v.6"/><circle cx="12" cy="18" r=".6" fill="currentColor"/></svg></button>
@@ -247,13 +247,13 @@ h3{margin:4px 0 0;font-size:20px;font-weight:700}
 <dialog id="dHelp" aria-labelledby="hHelp">
   <div class="dh"><h2 id="hHelp">How to play</h2><button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
   <div class="db">
-    <p>Every day Skidle shows <b>5 ski run maps</b> from North America's 50 best-known resorts. Pick the right resort from 4 choices.</p>
+    <p>Every day Powdle shows <b>5 ski run maps</b> from North America's 50 best-known resorts. Pick the right resort from 4 choices.</p>
     <ul class="rules">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--ok)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Each correct resort is worth <b>100 points</b>, so the best day is 500.</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--hint)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span><b>Hints</b> cost 20 points each: a written clue about the resort, its state or province, its run and vertical stats, or its lifts drawn on the map.</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M12 3l-4 4M12 3l4 4"/></svg><span id="ruleView">Maps are drawn <b>north up</b>, not from the angle of the resort's own trail map.</span></li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="#0d2a52" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5.5"/><path d="M12 14.5V22"/></svg><span>After you answer, the map marks <b>three famous runs</b> at that resort. Tap one to find it.</span></li>
-      <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span>A new Skidle drops at midnight, your time. Share your score, keep your streak, then warm up in practice mode.</span></li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg><span>A new Powdle drops at midnight, your time. Share your score, keep your streak, then warm up in practice mode.</span></li>
     </ul>
     <div class="sym" aria-label="Run colors">
       <span><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.5" fill="var(--green)"/></svg>Green: easiest</span>
@@ -856,7 +856,7 @@ let tick = null;
 function shareText(day) {
   const st = S.days[day];
   const sq = st.r.map(rs => ({ ok: '🟩', hint: '🟨', bad: '🟥' })[kindOf(rs)]).join('');
-  return 'Skidle No. ' + (day + 1) + ' ⛷️ ' + st.sc + '/500\n' + sq + (SHARE_URL ? '\n' + SHARE_URL : '');
+  return 'Powdle No. ' + (day + 1) + ' ⛷️ ' + st.sc + '/500\n' + sq + (SHARE_URL ? '\n' + SHARE_URL : '');
 }
 function renderResults() {
   ['#pips', '.mapcard', '#hints', '#opts', '#reveal', '#pracbar'].forEach(s => $(s).hidden = true);
@@ -864,7 +864,7 @@ function renderResults() {
   const st = dayState(DAY), el = $('#results');
   el.hidden = false;
   const msg = st.n === 5 ? (st.sc === 500 ? 'Perfect day. Untouched corduroy.' : 'All five. Smooth turns.') : st.n >= 3 ? 'Solid day on the hill.' : st.n >= 1 ? 'A few yard sales. Tomorrow is a powder day.' : 'Rough conditions. Shake it off.';
-  el.innerHTML = '<div class="ticket"><div class="tband"><h2>Skidle No. ' + (DAY + 1) + '</h2><span>' + esc(fmtDay(DAY, true)) + '</span></div>'
+  el.innerHTML = '<div class="ticket"><div class="tband"><h2>Powdle No. ' + (DAY + 1) + '</h2><span>' + esc(fmtDay(DAY, true)) + '</span></div>'
     + '<div class="tbody"><div class="score"><span class="num">' + st.sc + '</span><small>/ 500</small><span class="tag">' + st.n + ' of 5 correct</span></div>'
     + '<div class="sq" aria-hidden="true">' + st.r.map(rs => '<i class="' + kindOf(rs) + '"></i>').join('') + '</div>'
     + '<p style="margin:0;font-weight:700">' + esc(msg) + '</p>'
@@ -872,7 +872,7 @@ function renderResults() {
     + '<ul class="rlist">' + st.r.map(rs => { const r = BY[rs.a], k = kindOf(rs); return '<li><span class="dot ' + k + '">' + (k === 'bad' ? I_NO : I_OK) + '</span><span class="nm">' + esc(r ? r.name : rs.a) + '<small>' + esc(r ? regionText(r) : '') + (used(rs) ? ' · ' + used(rs) + ' hint' + (used(rs) > 1 ? 's' : '') : '') + '</small></span><span class="p">+' + ptsOf(rs) + '</span></li>'; }).join('') + '</ul>'
     + '<button class="cta" id="bShare" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>Share your score</button>'
     + '<p class="copied" id="copied" aria-live="polite"></p>'
-    + '<div class="next"><span>Next Skidle in</span><span class="num" id="cd">--:--:--</span></div>'
+    + '<div class="next"><span>Next Powdle in</span><span class="num" id="cd">--:--:--</span></div>'
     + '<div class="prow" style="margin:0"><button class="ghost" id="bPrac" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20l6-10 4 6 3-4 5 8z"/></svg>Practice</button><button class="ghost" id="bStats2" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 20V12M12 20V5M19 20v-6"/></svg>Stats</button></div>'
     + '</div></div>';
   $('#bShare').onclick = doShare;
@@ -883,7 +883,7 @@ function renderResults() {
 function countdown() {
   const el = $('#cd'); if (!el) { clearInterval(tick); return; }
   const n = new Date(), mid = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), ms = mid - n;
-  if (todayIndex() !== DAY) { clearInterval(tick); el.parentElement.innerHTML = '<span>A new Skidle is ready.</span><button class="cta" style="width:auto" id="bNew" type="button">Play</button>'; $('#bNew').onclick = boot2; return; }
+  if (todayIndex() !== DAY) { clearInterval(tick); el.parentElement.innerHTML = '<span>A new Powdle is ready.</span><button class="cta" style="width:auto" id="bNew" type="button">Play</button>'; $('#bNew').onclick = boot2; return; }
   const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60;
   el.textContent = h + ':' + String(m).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
 }
@@ -956,7 +956,7 @@ async function start(hot) {
     IDX = await res.json();
   } catch (e) {
     $('#sub').textContent = 'Could not load the maps';
-    $('#maparea').innerHTML = '<div class="msg"><div>Skidle could not load today\'s maps.<br><button class="ghost" style="margin-top:12px" type="button" onclick="location.reload()">Reload</button></div></div>';
+    $('#maparea').innerHTML = '<div class="msg"><div>Powdle could not load today\'s maps.<br><button class="ghost" style="margin-top:12px" type="button" onclick="location.reload()">Reload</button></div></div>';
     return;
   }
   IDX.resorts.forEach(r => { BY[r.id] = r; });
