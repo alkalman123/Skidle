@@ -379,6 +379,15 @@ let S = null, V = { mode: 'daily', round: 0 }, DAY = 0, TODAY = [];
 function blank() { return { v: 1, days: {}, prac: { n: 0, k: 0, seen: [], cur: null }, help: 0 }; }
 function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch (e) { return null; } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+// private visitor counts: tallies only, no names or cookies, nothing shown on the page
+function track(name, title, tries = 0) {
+  try {
+    const g = window.goatcounter;
+    if (!window.COUNT_ON) return;
+    if (g && g.count) g.count({ path: name, title, event: true });
+    else if (tries < 5) setTimeout(() => track(name, title, tries + 1), 2000);
+  } catch (e) {}
+}
 function dayState(day) {
   if (!S.days[day]) S.days[day] = { r: Array.from({ length: ROUNDS }, () => ({ p: null, a: null, h: [0, 0, 0, 0] })), done: 0 };
   return S.days[day];
@@ -817,7 +826,11 @@ function answer(id) {
   if (c.practice) { S.prac.n++; if (id === c.id) S.prac.k++; }
   else {
     const st = dayState(DAY);
-    if (st.r.every(x => x.p !== null)) { st.done = 1; st.sc = st.r.reduce((s, x) => s + ptsOf(x), 0); st.n = st.r.filter(x => x.p === x.a).length; }
+    if (st.r.filter(x => x.p !== null).length === 1) {
+      track('daily-started', 'Started the daily game');
+      if (Object.keys(S.days).some(d => +d !== DAY && S.days[d] && S.days[d].done)) track('returning-player', 'Came back after finishing an earlier day');
+    }
+    if (st.r.every(x => x.p !== null)) { track('daily-finished', 'Finished all five'); st.done = 1; st.sc = st.r.reduce((s, x) => s + ptsOf(x), 0); st.n = st.r.filter(x => x.p === x.a).length; }
   }
   save(); renderRound();
   setTimeout(() => { const b = $('#bNext'); if (b) b.focus({ preventScroll: true }); $('#reveal').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }, 30);
@@ -846,6 +859,7 @@ function newPractice() {
   save();
 }
 function startPractice() {
+  track('practice-started', 'Started practice mode');
   V.mode = 'practice';
   if (!S.prac.cur || S.prac.cur.p !== null || !BY[S.prac.cur.id]) newPractice();
   renderRound(); window.scrollTo({ top: 0 });
@@ -889,6 +903,7 @@ function countdown() {
 }
 async function doShare() {
   const text = shareText(DAY), note = $('#copied');
+  track('shared-score', 'Shared their score');
   try { await navigator.clipboard.writeText(text); note.textContent = 'Copied. Paste it in the group chat.'; }
   catch (e) { const t = $('#manual'); t.value = text; $('#dShare').showModal(); t.focus(); t.select(); }
 }
@@ -968,6 +983,14 @@ async function start(hot) {
 }
 window.SKIDLE = { dailyIds: d => dailyIds(d), optionsFor: (a, s, e) => optionsFor(a, s, e), todayIndex, map: () => GL };
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+<script>
+if (/(^|\.)powdle\.io$/.test(location.hostname)) {
+  window.COUNT_ON = true;
+  const s = document.createElement('script');
+  s.async = true; s.src = 'vendor/goatcounter/count.js'; s.dataset.goatcounter = 'https://powdle.goatcounter.com/count';
+  document.body.appendChild(s);
 }
 </script>
 </body>
